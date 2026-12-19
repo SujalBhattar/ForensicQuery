@@ -110,6 +110,23 @@ describe("ForensicQuery evidence retrieval", () => {
     expect(result.hits).toHaveLength(0);
   });
 
+  it("matches ordinary plural forms without collapsing their root words", () => {
+    const document = {
+      id: "PLURAL-1",
+      title: "Plural terms",
+      kind: "Note",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: "The states were recorded alongside several cases and boxes."
+    };
+
+    expect(searchEvidence("state", [document]).status).toBe("supported");
+    expect(searchEvidence("case", [document]).status).toBe("supported");
+    expect(searchEvidence("box", [document]).status).toBe("supported");
+    expect(searchEvidence("stat", [document]).status).toBe("insufficient");
+  });
+
   it("normalizes tabs and line breaks inside a passage", () => {
     const document = {
       id: "SPACE-1",
