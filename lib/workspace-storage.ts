@@ -41,14 +41,14 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
     (document.source !== "demo" && document.source !== "upload")
   ) return false;
 
-  if (document.ocrNeededPages !== undefined) {
+  if (document.pagesWithoutText !== undefined) {
     if (
-      !Array.isArray(document.ocrNeededPages) ||
-      document.ocrNeededPages.length > MAX_PAGES ||
-      !document.ocrNeededPages.every((page): page is number =>
+      !Array.isArray(document.pagesWithoutText) ||
+      document.pagesWithoutText.length > MAX_PAGES ||
+      !document.pagesWithoutText.every((page): page is number =>
         Number.isInteger(page) && page >= 1 && page <= (document.pages as number)
       ) ||
-      new Set(document.ocrNeededPages).size !== document.ocrNeededPages.length
+      new Set(document.pagesWithoutText).size !== document.pagesWithoutText.length
     ) return false;
   }
 
