@@ -65,7 +65,7 @@ Never commit `.env.local` or expose the API key in client-side code. Without the
 
 ## Current limitations
 
-- PDF extraction handles selectable text; fully scanned PDFs are rejected with a clear message, and pages without selectable text inside mixed PDFs are retained as page-level OCR warnings. OCR itself is not yet implemented.
+- PDF extraction handles selectable text; fully scanned PDFs are rejected with a clear message, and pages without selectable text inside mixed PDFs are retained and flagged as pages without selectable text. OCR itself is not yet implemented.
 - Evidence is persisted in browser-local IndexedDB on the current device and browser profile. It is not uploaded for storage, synced to an account, or encrypted by the application. Clearing site data or losing the browser profile can delete it; users can export and import versioned JSON backups. Backup files contain full document text and must be stored privately.
 - Authentication and deployment-grade per-user rate limiting are not implemented. Add platform-level access controls and a shared-store or edge rate limiter before exposing a Gemini-enabled instance to untrusted public traffic. The Gemini opt-in is a user-interface consent signal, not an access-control mechanism; direct API callers can request synthesis.
 - Retrieval is lexical with lightweight term normalization, not a trained forensic model.
