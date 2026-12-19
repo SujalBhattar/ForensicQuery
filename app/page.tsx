@@ -7,7 +7,7 @@ import { getEvidenceSearchTerms, searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
-import { loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
+import { clearWorkspace, loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
 import { createWorkspaceBackup, parseWorkspaceBackup } from "@/lib/workspace-backup";
 import { recognizeScannedPdfPages } from "@/lib/browser-ocr";
 import { mergeOcrPageResults } from "@/lib/ocr-results";
@@ -250,6 +250,27 @@ export default function Home() {
     setUploadMessage(`Removed "${documentToRemove.title}" from the workspace. Saving locally…`);
   }
 
+  async function discardSavedWorkspace() {
+    if (!window.confirm("Discard the saved local workspace and start with the fictional demo? Export a backup first if you need to preserve it.")) return;
+    try {
+      await clearWorkspace();
+      setDocuments(demoDocuments);
+      setQuestion(suggested[0]);
+      setResult(searchEvidence(suggested[0], demoDocuments));
+      setAnswer("");
+      setClaims([]);
+      setProvider("extractive");
+      setActiveHit(0);
+      setSelectedGraphDoc("EV-001");
+      setSelectedChronologyEvent(null);
+      setStorageReady(true);
+      setStorageStatus("saved");
+      setStorageMessage("The saved workspace was discarded. The fictional demo is ready to save.");
+    } catch (error) {
+      setStorageMessage(error instanceof Error ? error.message : "The saved workspace could not be discarded.");
+    }
+  }
+
   function resetToDemoWorkspace() {
     if (!window.confirm("This replaces the current local workspace with the fictional Northbridge demo. Export a backup first if you want to keep your current evidence. Continue?")) return;
     setDocuments(demoDocuments);
@@ -387,6 +408,7 @@ export default function Home() {
           <div className="mt-3 border border-[#d9d7ce] bg-[#f2f0e9] p-3" role="status" aria-live="polite">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#58664f]">{storageStatus === "saved" ? "Saved on this device" : storageStatus === "error" ? "Local storage needs attention" : "Local workspace storage"}</div>
             <p className="mt-1 text-[10px] leading-relaxed text-[#77786f]">{storageMessage || (storageStatus === "saved" ? "Your evidence is stored in this browser only. It is not uploaded for storage or synced to an account." : storageStatus === "error" ? "Your current session remains available, but changes may not survive a refresh." : "Restoring or saving this workspace in your browser…")}</p>
+            {storageStatus === "error" && <button type="button" onClick={() => void discardSavedWorkspace()} className="mt-2 border border-[#b47b36] px-2 py-1.5 text-[10px] font-semibold text-[#8b642f] hover:bg-white">Discard saved workspace and start fresh</button>}
           </div>
           <label className="mt-3 flex items-start gap-2 border border-[#d9d7ce] bg-[#f2f0e9] p-3 text-[10px] leading-relaxed text-[#55574f]"><input type="checkbox" className="mt-0.5 accent-[#783d37]" checked={allowExternalSynthesis} onChange={(event) => setAllowExternalSynthesis(event.target.checked)}/><span><strong>Allow external AI synthesis (optional).</strong> When enabled, retrieved excerpts, source labels and locations, and your question are sent to Google Gemini for drafting. Leave this off to use evidence-only processing without Gemini. Do not submit confidential or sensitive records unless you are authorised to share them with that provider.</span></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">Submitting a question sends your session evidence to the application server for retrieval. Gemini receives retrieved excerpts and their source references only when you enable external synthesis.</p>
