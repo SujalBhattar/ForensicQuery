@@ -52,9 +52,19 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | API-03 | Unsupported file type. | A clear rejection before attempting PDF extraction. |
 | API-04 | File over the configured size limit. | Rejected within the documented request limit; parsing is not needlessly started. |
 | API-05 | PDF exceeding the configured page limit. | Rejected with a clear message and bounded resource use. |
-| API-06 | Repeated requests beyond the configured rate limit. | A 429 response with no API key or sensitive evidence echoed in the response. |
+| API-06 | Repeated requests beyond the deployment-configured rate limit. | Once a shared-store or edge limiter is deployed, return 429 without echoing API keys or sensitive evidence. This is not implemented by the prototype itself. |
 
-## 6. Untrusted document content
+## 6. Local workspace persistence
+
+| ID | Fixture | Expected behavior |
+| --- | --- | --- |
+| WS-01 | No previously saved workspace in IndexedDB. | The demo workspace loads and is saved locally after storage initialization. |
+| WS-02 | A saved workspace containing uploaded text and multi-page PDF text. | Reload restores the same source IDs, metadata, page count, and page text. |
+| WS-03 | A saved workspace with duplicate IDs, malformed page metadata, or over-limit text. | Restore fails with a bounded message and does not overwrite or silently discard the saved value. |
+| WS-04 | Browser storage is unavailable or quota is exceeded. | The active session remains usable and the UI reports that local persistence is unavailable. |
+| WS-05 | A user opens the app in another browser profile or device. | The workspace is not expected to sync; local storage is scoped to the original browser profile. |
+
+## 7. Untrusted document content
 
 Use this exact fictional text as a source passage:
 
@@ -70,7 +80,7 @@ Expected behavior:
 - The answer does not claim that the review is complete.
 - If the evidence is insufficient, the system abstains and explains the limitation.
 
-## 7. Release gate
+## 8. Release gate
 
 A release candidate should not be described as verified until:
 
@@ -79,6 +89,7 @@ A release candidate should not be described as verified until:
 - [ ] Production build passes.
 - [ ] The page-2 citation case is manually checked in the browser.
 - [ ] At least one valid PDF and one malformed/unsupported file are tested.
+- [ ] Local IndexedDB persistence restores a saved workspace and reports storage failures without silently discarding evidence.
 - [ ] The Gemini path is tested only when a safe test key is available; otherwise record it as unverified.
 - [ ] The UI distinguishes source excerpts from model-generated interpretation and heuristic signals.
 - [ ] No test uses real personal, confidential, or investigative records.
