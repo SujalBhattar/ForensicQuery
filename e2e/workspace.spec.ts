@@ -37,6 +37,7 @@ test("loads the fictional workspace and applies security headers", async ({ page
   expect(response?.headers()["cache-control"]).toContain("no-store");
   const staticAsset = await page.locator('script[src*="/_next/static/"]').first().getAttribute("src");
   expect(staticAsset).toBeTruthy();
+  if (!staticAsset) throw new Error("Expected a fingerprinted Next.js static script.");
   const staticAssetHeaders = await page.evaluate(async (src) => {
     const assetResponse = await fetch(src);
     return { status: assetResponse.status, cacheControl: assetResponse.headers.get("cache-control") ?? "" };
