@@ -505,6 +505,63 @@ export default function Home() {
             {[{label:"Evidence sources",value:documents.length,detail:"Indexed in this workspace"},{label:"Timeline entries",value:chronology.events.length,detail:"Explicit recorded times"},{label:"Review signals",value:reviewSignals.length,detail:"Automated prompts to inspect"}].map((item) => <div key={item.label} className="border border-[#dedbd1] bg-[#fbfaf6] p-4"><div className="text-2xl font-semibold tabular-nums">{item.value}</div><div className="mt-1 text-xs font-semibold">{item.label}</div><div className="mt-1 text-[10px] text-[#6d7068]">{item.detail}</div></div>)}
           </div>
 
+          <section data-section="overview" hidden={activeSection !== "overview"} className="mt-5 grid min-h-[calc(100vh-390px)] gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,.85fr)]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d9d7ce] pb-3">
+                <div><div className="eyebrow text-[#783d37]">Workspace briefing</div><h2 className="serif mt-1 text-2xl">Your investigation, at a glance.</h2></div>
+                <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-[#68665e]">{workspaceReference}</span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button type="button" onClick={() => setActiveSection("evidence")} className="group flex min-h-[145px] flex-col justify-between border border-[#d9d7ce] bg-[#fbfaf6] p-5 text-left transition hover:border-[#783d37] hover:bg-white">
+                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">01 / Sources</span><FolderOpen size={18} className="text-[#783d37]"/></div>
+                  <div><div className="serif text-2xl">Evidence library</div><p className="mt-1 text-xs leading-5 text-[#68665e]">Review files, add material and manage your local workspace.</p></div>
+                  <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open evidence <ArrowUpRight size={12}/></span>
+                </button>
+                <button type="button" onClick={() => setActiveSection("analysis")} className="group flex min-h-[145px] flex-col justify-between border border-[#d9d7ce] bg-[#fbfaf6] p-5 text-left transition hover:border-[#783d37] hover:bg-white">
+                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">02 / Questions</span><Search size={18} className="text-[#783d37}"/></div>
+                  <div><div className="serif text-2xl">Ask the record</div><p className="mt-1 text-xs leading-5 text-[#68665e]">Search across sources and trace each response to its passage.</p></div>
+                  <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open analysis <ArrowUpRight size={12}/></span>
+                </button>
+                <button type="button" onClick={() => setActiveSection("timeline")} className="group flex min-h-[145px] flex-col justify-between border border-[#d9d7ce] bg-[#fbfaf6] p-5 text-left transition hover:border-[#783d37] hover:bg-white">
+                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">03 / Sequence</span><Clock3 size={18} className="text-[#783d37}"/></div>
+                  <div><div className="serif text-2xl">Case chronology</div><p className="mt-1 text-xs leading-5 text-[#68665e]">Explore recorded times while keeping uncertain entries distinct.</p></div>
+                  <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open timeline <ArrowUpRight size={12}/></span>
+                </button>
+                <button type="button" onClick={() => setActiveSection("review")} className="group flex min-h-[145px] flex-col justify-between border border-[#d9d7ce] bg-[#fbfaf6] p-5 text-left transition hover:border-[#783d37] hover:bg-white">
+                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">04 / Verification</span><ShieldCheck size={18} className="text-[#783d37}"/></div>
+                  <div><div className="serif text-2xl">Review signals</div><p className="mt-1 text-xs leading-5 text-[#68665e]">Inspect automated prompts and compare original source context.</p></div>
+                  <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open review <ArrowUpRight size={12}/></span>
+                </button>
+              </div>
+              <div className="mt-auto border border-[#d9d7ce] bg-[#eeece4] p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2"><div className="eyebrow text-[#783d37]">Recently added to workspace</div><button type="button" onClick={() => setActiveSection("evidence")} className="text-[10px] font-bold text-[#783d37] underline underline-offset-4">View all sources</button></div>
+                {documents.length ? <div className="mt-3 divide-y divide-[#d9d7ce]">{documents.slice(0,3).map((doc) => <div key={doc.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-0"><div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#d9d7ce] bg-[#f8f7f2] text-[#783d37]"><FileText size={16}/></div><div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#68665e]">{doc.id} · {doc.kind} · {doc.date}</div></div><span className="shrink-0 text-[10px] text-[#68665e]">Indexed</span></div>)}</div> : <p className="mt-3 text-xs leading-5 text-[#68665e]">No source files have been added yet. Open Evidence to upload your first document.</p>}
+              </div>
+            </div>
+            <aside className="flex min-w-0 flex-col gap-4">
+              <div className="border border-[#d9d7ce] bg-[#20221f] p-5 text-[#f2f0e9] sm:p-6">
+                <div className="eyebrow text-[#d4b88d]">Case file / {isDemoWorkspace ? "Demonstration" : "Local workspace"}</div>
+                <h3 className="serif mt-3 text-3xl">{workspaceName}</h3>
+                <p className="mt-2 text-xs leading-5 text-[#d0cec5]">{isDemoWorkspace ? "A fictional case workspace for exploring source-led investigation tools." : "A private workspace for reviewing user-supplied evidence on this device."}</p>
+                <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[#4a4b44] pt-4">
+                  <div><div className="text-xl font-semibold tabular-nums">{documents.length.toString().padStart(2,"0")}</div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#c0bdb2]">Indexed sources</div></div>
+                  <div><div className="text-xl font-semibold tabular-nums">{uploadCount.toString().padStart(2,"0")}</div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#c0bdb2]">Added by you</div></div>
+                </div>
+              </div>
+              <div className="border border-[#d9d7ce] bg-[#fbfaf6] p-5">
+                <div className="flex items-center justify-between"><div className="eyebrow text-[#783d37]">Workspace health</div><span className={`h-2 w-2 rounded-full ${storageStatus === "saved" ? "bg-[#65785a]" : storageStatus === "error" ? "bg-[#b47b36]" : "bg-[#b8a77e]"}`}/></div>
+                <div className="mt-3 text-sm font-semibold">{storageStatus === "saved" ? "Changes saved on this device" : storageStatus === "error" ? "Local save needs attention" : "Workspace is being prepared"}</div>
+                <p className="mt-1 text-xs leading-5 text-[#68665e]">{storageMessage || "Your workspace is stored locally in this browser. Evidence is not uploaded for storage or synced to an account."}</p>
+                <div className="mt-4 border-t border-[#e3e1d8] pt-3"><div className="flex items-center justify-between text-[10px]"><span className="text-[#68665e]">Storage</span><span className="font-bold uppercase tracking-wider text-[#58664f]">Local only</span></div><div className="mt-2 h-1.5 overflow-hidden bg-[#e8e5dc]"><div className="h-full w-full bg-[#65785a]"/></div></div>
+              </div>
+              <div className="border-l-2 border-[#b47b36] bg-[#f6f0e5] p-4">
+                <div className="eyebrow text-[#8b642f]">Investigation note</div>
+                <p className="serif mt-2 text-xl leading-snug text-[#41433d]">A lead is a question worth checking, not a conclusion.</p>
+                <p className="mt-2 text-[10px] leading-5 text-[#777064]">Review original records and preserve uncertainty wherever the evidence is incomplete.</p>
+              </div>
+            </aside>
+          </section>
+
           <section data-section="timeline" hidden={activeSection !== "timeline"} className="mt-7 border-t border-[#d9d7ce] pt-7">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
