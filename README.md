@@ -29,7 +29,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 - Next.js 15, React 19, TypeScript, Tailwind CSS.
 - PDF text extraction using the `pdf-parse` 2.x API, with page-by-page processing, page-aware locations, parser cleanup, and per-page/aggregate text limits.
 - TXT, Markdown, and CSV ingestion.
-- Automatic local-only workspace persistence with bounded schema validation, plus versioned JSON backup export/import; no account sync or server-side evidence database.
+- Automatic local-only workspace persistence with bounded schema validation, versioned JSON backup export/import, and a confirmed reset to the fictional demo; no account sync or server-side evidence database.
 - Passage-level retrieval with term normalization and inverse-document-frequency weighting.
 - Deterministic evidence sufficiency threshold and abstention.
 - Optional Gemini grounded synthesis with citation-reference validation and explicit user opt-in.
