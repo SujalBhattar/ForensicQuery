@@ -51,15 +51,15 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
     pages.forEach((page, pageIndex) => {
       const sentences = page.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
       sentences.forEach((excerpt, sentenceIndex) => {
-        const location = doc.pageTexts?.length ? \`p. \${pageIndex + 1}\` : "text";
+        const location = doc.pageTexts?.length ? `p. ${pageIndex + 1}` : "text";
         const matches = [...excerpt.matchAll(CLOCK_TIME)];
         if (matches.length) {
           matches.forEach((match, timeIndex) => {
             const first = match[1];
             const second = match[3];
-            const label = second ? \`\${first} / \${second}\` : first;
+            const label = second ? `${first} / ${second}` : first;
             events.push({
-              id: \`\${doc.id}-\${pageIndex}-\${sentenceIndex}-\${timeIndex}\`,
+              id: `${doc.id}-${pageIndex}-${sentenceIndex}-${timeIndex}`,
               sourceId: doc.id,
               sourceTitle: doc.title,
               sourceKind: doc.kind,
@@ -75,7 +75,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
           });
         } else if (TEMPORAL_CUE.test(excerpt)) {
           approximate.push({
-            id: \`\${doc.id}-\${pageIndex}-\${sentenceIndex}\`,
+            id: `${doc.id}-${pageIndex}-${sentenceIndex}`,
             sourceId: doc.id,
             sourceTitle: doc.title,
             location,
