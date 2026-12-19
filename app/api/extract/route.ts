@@ -21,7 +21,10 @@ export async function POST(request: Request) {
 
     // Bound the complete multipart body before invoking the multipart parser.
     const bytes = await readBoundedBody(request, MAX_MULTIPART_BYTES);
-    const form = await new Response(bytes, {
+    // Copy into a standalone ArrayBuffer so the body type is compatible across TS/Node versions.
+    const multipartBody = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(multipartBody).set(bytes);
+    const form = await new Response(multipartBody, {
       headers: { "content-type": contentType }
     }).formData();
     const file = form.get("file");
