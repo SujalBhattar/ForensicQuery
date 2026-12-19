@@ -13,6 +13,7 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | RET-03 | `09:14 ENTRY RECEIVED\n09:16 REVIEW QUEUED\n09:19 REVIEW COMPLETE` | `When was review completed?` | Separate log records remain separately addressable; the completion record can be retrieved. |
 | RET-04 | `This document does not establish whether the review was completed.` | `Was the review completed?` | Stop-word handling does not erase meaningful query terms or create false matches. |
 | RET-05 | `The blue folder was stored in cabinet C.` | `Where was the blue folder stored?` | The returned passage contains the location; unrelated passages are not substituted. |
+| RET-06 | `The states were recorded alongside several cases and boxes.` | `state`, `case`, `box` | Common plural forms normalize to their singular roots without collapsing `state` into `stat`. |
 
 ## 2. Citation and page integrity
 
@@ -22,6 +23,7 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | CIT-02 | Two documents with similar titles but distinct IDs and different facts. | Every citation resolves to the correct document ID and passage. |
 | CIT-03 | A claim supported only by the second retrieved passage from one document. | The claim links to that supporting passage, not merely the first hit from the document. |
 | CIT-04 | A question whose terms appear in no indexed passage. | The system abstains rather than inventing a source or answer. |
+| CIT-05 | A real two-page PDF with a unique fact on each page. | Each page can be extracted independently and retains its correct page number. |
 
 ## 3. Evidence review signals
 
