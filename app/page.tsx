@@ -442,7 +442,7 @@ export default function Home() {
       </header>
           <nav aria-label="Main workspace" className="flex gap-1 overflow-x-auto border-t border-[#e4e1d8] px-3 py-2 lg:hidden">{([{id:"overview",label:"Overview"},{id:"evidence",label:"Evidence"},{id:"analysis",label:"Analysis"},{id:"timeline",label:"Timeline"},{id:"review",label:"Review"}] as const).map((item) => <button key={item.id} type="button" onClick={() => { setActiveSection(item.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={activeSection === item.id ? "page" : undefined} aria-pressed={activeSection === item.id} aria-label={`Show ${item.label} section`} className={`shrink-0 rounded-md px-3 py-2 text-xs font-semibold ${activeSection === item.id ? "bg-[#eee8dd] text-[#783d37]" : "text-[#62645d]"}`}>{item.label}</button>)}</nav>
 
-      <div data-workspace-shell className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[270px_minmax(0,1fr)]">
+      <div data-workspace-shell className={`grid w-full min-w-0 grid-cols-1 ${activeSection === "evidence" ? "lg:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[270px_minmax(0,1fr)]" : ""}`}>
         <aside data-section="evidence" hidden={activeSection !== "evidence"} className="min-w-0 border-b border-[#d9d7ce] bg-[#eae8e0] p-4 sm:p-5 lg:min-h-[calc(100vh-69px)] lg:border-b-0 lg:border-r lg:p-5 2xl:p-6">
           <div className="eyebrow text-[#68665e]">Workspace</div>
           <div className="mt-4 flex items-center gap-3 border-b border-[#d2d0c7] pb-5">
