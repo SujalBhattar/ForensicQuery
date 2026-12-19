@@ -18,6 +18,7 @@ const SILENT_E_TERMS = new Set([
 
 export function normalizeEvidenceTerm(word: string): string {
   if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  if (word.length > 4 && word.endsWith("ses")) return word.slice(0, -2);
   // Only normalize known silent-e verb forms. A blanket "-te" rule incorrectly
   // collapsed unrelated words such as "state" into "stat".
   if (word.length > 5 && word.endsWith("ted")) {
@@ -35,9 +36,10 @@ export function normalizeEvidenceTerm(word: string): string {
 }
 
 function terms(value: string): string[] {
-  return value.toLowerCase().match(/[a-z0-9]+/g)
-    ?.map(normalizeEvidenceTerm)
-    .filter((word) => word.length > 1 && !STOP_WORDS.has(word)) ?? [];
+  const normalized = value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  return normalized.match(/[\p{L}\p{N}]+/gu)
+    ?.filter((word) => word.length > 1 && !STOP_WORDS.has(word))
+    .map(normalizeEvidenceTerm) ?? [];
 }
 
 export function getEvidenceSearchTerms(value: string): string[] {
@@ -55,12 +57,12 @@ function splitLongPassage(value: string): string[] {
     let boundary = remaining.lastIndexOf(" ", MAX_PASSAGE_CHARS);
     if (boundary < MAX_PASSAGE_CHARS * 0.6) boundary = MAX_PASSAGE_CHARS;
     const chunk = remaining.slice(0, boundary).trim();
-    if (/[a-z0-9]/i.test(chunk)) chunks.push(chunk);
+    if (/[\p{L}\p{N}]/u.test(chunk)) chunks.push(chunk);
     const nextStart = Math.max(0, boundary - PASSAGE_OVERLAP_CHARS);
     remaining = remaining.slice(nextStart).trim();
   }
 
-  if (/[a-z0-9]/i.test(remaining)) chunks.push(remaining);
+  if (/[\p{L}\p{N}]/u.test(remaining)) chunks.push(remaining);
   return chunks;
 }
 
@@ -70,7 +72,7 @@ function splitPassages(text: string): string[] {
     // export separates them with only a single newline.
     .split(/\n{2,}|(?<=\n)(?=\s*\d{1,2}:\d{2}\b)|(?<=[.!?])\s+(?=[A-Z0-9])/)
     .map((part) => part.replace(/\s+/g, " ").trim())
-    .filter((part) => /[a-z0-9]/i.test(part))
+    .filter((part) => /[\p{L}\p{N}]/u.test(part))
     .flatMap(splitLongPassage);
 }
 
