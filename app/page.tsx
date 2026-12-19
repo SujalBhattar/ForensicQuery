@@ -684,8 +684,10 @@ export default function Home() {
             </div>
 
             <aside className="space-y-7">
-              <div className="border border-[#c9c6ba] bg-[#f8f7f2] p-5">
-                <div className="flex items-center justify-between gap-3"><div className="eyebrow text-[#783d37]">Evidence quality / live audit</div><span className="text-[10px] font-bold uppercase tracking-wider text-[#68665e]">Live audit</span></div>
+              <details className="fq-disclosure" open={false}>
+                <summary><span><strong>Evidence quality audit</strong><small>{matchedSourceCount} of {documents.length} sources returned passages · {reviewSignals.length} workspace flags</small></span><ChevronDown size={15}/></summary>
+                <div className="fq-disclosure-content border-t border-[#e3e0d6]">
+                  <div className="flex items-center justify-between gap-3"><div className="eyebrow text-[#783d37]">Live retrieval audit</div><span className="text-[10px] font-bold uppercase tracking-wider text-[#68665e]">Coverage, not verdict</span></div>
                 <h2 className="serif mt-3 text-2xl">What the record covers.</h2>
                 <p className="mt-1 text-[11px] leading-5 text-[#62645d]">A transparent view of retrieval coverage, not a verdict on accuracy or truth.</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
@@ -700,14 +702,16 @@ export default function Home() {
                   <div><div className="text-[10px] font-bold uppercase tracking-wider text-[#8b642f]">No lexical match in indexed text</div><div className="mt-2 flex flex-wrap gap-1.5">{termsNotFound.length ? termsNotFound.map((term) => <span key={term} className="border border-[#e2d5bf] bg-[#f6f0e5] px-2 py-1 text-[10px] text-[#8b642f]">{term}</span>) : <span className="text-[10px] text-[#68665e]">All extracted query terms appear somewhere in the indexed text.</span>}</div></div>
                 </div>
                 <div className="mt-4 border-t border-[#e3e1d8] pt-3 text-[10px] leading-5 text-[#68665e]">Term coverage uses conservative word-form normalization (for example, “documented” can match “document”). “No lexical match” means no matching word form was found, not that the underlying concept or event is absent. Review flags are heuristic prompts, not confirmed contradictions. Lexical relevance is not calibrated confidence, corroboration, or proof.</div>
-              </div>
-              <div id="evidence-protocol-details" className="border border-[#d9d7ce] bg-[#eae8e0] p-5">
-                <div className="flex items-center justify-between"><div className="eyebrow text-[#68665e]">Evidence protocol</div><ShieldCheck size={16} className="text-[#58664f]"/></div>
-                <h2 className="serif mt-3 text-2xl">Trace every claim.</h2>
+                </div>
+              </details>
+              <details id="evidence-protocol-details" className="fq-disclosure">
+                <summary><span><strong>Evidence protocol</strong><small>Source-linked · context preserved · uncertainty visible</small></span><ChevronDown size={15}/></summary>
+                <div className="fq-disclosure-content">
                 <div className="mt-4 space-y-3">
                   {[["01","Source-linked","Every result points to a named evidence file."],["02","Context preserved","Extracted passages remain traceable and inspectable."],["03","Uncertainty visible","Missing support is reported, not invented."]].map(([n,title,desc]) => <div key={n} className="flex gap-3 border-t border-[#d2d0c7] pt-3"><span className="eyebrow text-[#6e6a60]">{n}</span><div><div className="text-xs font-bold">{title}</div><div className="mt-1 text-[11px] leading-5 text-[#62645d]">{desc}</div></div></div>)}
                 </div>
-              </div>
+                </div>
+              </details>
 <div className="flex items-start gap-3 bg-[#20221f] p-5 text-[#f2f0e9]"><BookOpen size={17} className="mt-0.5 shrink-0 text-[#d4b88d]"/><div><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 text-lg leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p></div></div>
             </aside>
           </div>
