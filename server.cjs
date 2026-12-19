@@ -1,7 +1,7 @@
 const { createHash, timingSafeEqual } = require("node:crypto");
 const { createServer } = require("node:http");
 const next = require("next");
-const { createAuthFailureLimiter, createFixedWindowLimiter, API_WINDOW_MS } = require("./server-security.cjs");
+const { createAuthFailureLimiter, createFixedWindowLimiter, API_WINDOW_MS, getClientIp } = require("./server-security.cjs");
 
 const hostname = process.env.BIND_HOST || "0.0.0.0";
 const port = Number.parseInt(process.env.PORT || "3000", 10);
@@ -41,12 +41,22 @@ async function main() {
     throw new Error("Set APP_ACCESS_USER and a 16-256 character APP_ACCESS_PASSWORD before starting the production server.");
   }
 
+  const trustedProxyHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10);
+  if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1 || trustedProxyHops > 10) {
+    throw new Error("TRUSTED_PROXY_HOPS must be an integer from 1 to 10.");
+  }
+
   const app = next({ dev: false, hostname, port });
   await app.prepare();
   const handle = app.getRequestHandler();
 
   const server = createServer((request, response) => {
-    response.setHeader("Cache-Control", "no-store");
+    const requestPath = new URL(request.url, "http://localhost").pathname;
+    // Next.js serves fingerprinted assets with immutable caching headers.
+    // Keep no-store for HTML and API responses, but let static assets cache.
+    if (!requestPath.startsWith("/_next/static/")) {
+      response.setHeader("Cache-Control", "no-store");
+    }
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("X-Frame-Options", "DENY");
     response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -56,10 +66,8 @@ async function main() {
     if (trustProxy && request.headers["x-forwarded-proto"] === "https") {
       response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     }
-    const forwardedFor = request.headers["x-forwarded-for"];
-    const clientIp = trustProxy && typeof forwardedFor === "string" && forwardedFor.trim()
-      ? forwardedFor.split(",")[0].trim()
-      : request.socket.remoteAddress || "unknown";
+    const trustedProxyHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10);
+    const clientIp = getClientIp(request, trustProxy, trustedProxyHops);
 
     const authState = authFailures.check(clientIp);
     if (!authState.allowed) {
@@ -78,7 +86,6 @@ async function main() {
     }
     authFailures.reset(clientIp);
 
-    const requestPath = new URL(request.url, "http://localhost").pathname;
     const limiter = apiRequestWindows[requestPath];
     if (limiter) {
       const rateState = limiter.consume(clientIp);
@@ -102,7 +109,7 @@ async function main() {
   // Bound slow or oversized HTTP request handling at the Node server layer.
   // Keep requestTimeout comfortably above the PDF extraction deadline.
   server.headersTimeout = 15_000;
-  server.requestTimeout = 120_000;
+  server.requestTimeout = 30_000;
   server.keepAliveTimeout = 5_000;
   server.maxHeadersCount = 100;
   server.maxRequestsPerSocket = 1_000;
