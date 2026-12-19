@@ -40,6 +40,10 @@ function terms(value: string): string[] {
     .filter((word) => word.length > 1 && !STOP_WORDS.has(word)) ?? [];
 }
 
+export function getEvidenceSearchTerms(value: string): string[] {
+  return [...new Set(terms(value))];
+}
+
 const MAX_PASSAGE_CHARS = 1_800;
 const PASSAGE_OVERLAP_CHARS = 180;
 
