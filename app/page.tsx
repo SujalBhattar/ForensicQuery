@@ -98,7 +98,7 @@ export default function Home() {
     : "";
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-screen w-full max-w-full overflow-x-clip">
       <header className="border-b border-[#d9d7ce] bg-[#f7f5ef]">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 md:px-9">
           <div className="flex items-center gap-3">
@@ -110,7 +110,7 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full min-w-0 max-w-[1440px] grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="border-b border-[#d9d7ce] bg-[#eae8e0] p-5 md:min-h-[calc(100vh-69px)] md:border-b-0 md:border-r md:p-6">
           <div className="eyebrow text-[#8b887d]">Workspace</div>
           <div className="mt-4 flex items-center gap-3 border-b border-[#d2d0c7] pb-5">
@@ -143,6 +143,44 @@ export default function Home() {
             </div>
             <div className="absolute right-2 top-4 hidden h-36 w-36 items-center justify-center rounded-full border border-[#d9d7ce] md:flex"><div className="absolute h-28 w-28 rounded-full border border-dashed border-[#c5c1b5]"/><Fingerprint size={48} strokeWidth={0.8} className="text-[#b8b3a6]"/><span className="absolute bottom-0 bg-[#f2f0e9] px-2 eyebrow text-[#8b887d]">FQ / 001</span></div>
           </div>
+
+          <section className="mt-7 border-t border-[#d9d7ce] pt-7">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="eyebrow text-[#783d37]">Northbridge / 14 October 2026</div>
+                <h2 className="serif mt-2 text-3xl tracking-tight">Evidence timeline</h2>
+                <p className="mt-2 max-w-xl text-xs leading-5 text-[#77786f]">A source-led sequence of recorded entries. Scroll horizontally to explore; close timestamps remain distinct where the records disagree.</p>
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-[.14em] text-[#8b887d]">Scroll to explore&nbsp; →</div>
+            </div>
+            <div className="mt-6 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-4">
+              <div className="relative flex min-w-max gap-3">
+                <div className="absolute left-5 right-5 top-4 h-px bg-[#c9c6ba]"/>
+                {[
+                  {time:"16:10",title:"Inspection listed as pending",detail:"The east service entrance sensor inspection was recorded as pending.",source:"EV-003",kind:"Facilities log"},
+                  {time:"18:55",title:"Reception-area visit",detail:"A technician recorded a separate maintenance visit at reception. The entry does not identify work at the east entrance.",source:"EV-003",kind:"Facilities log"},
+                  {time:"19:40 / 19:48",title:"Corridor alert noted",detail:"The handwritten time is unclear and may read 19:40 or 19:48.",source:"EV-004",kind:"Shift notes",uncertain:true},
+                  {time:"19:42",title:"Access alarm recorded",detail:"The site supervisor recorded an access alarm at the east service entrance.",source:"EV-001",kind:"Incident report"},
+                  {time:"19:49",title:"Panel returned to normal",detail:"The incident report states that the alarm panel returned to normal status.",source:"EV-001",kind:"Incident report"}
+                ].map((event,index) => (
+                  <article key={event.time} className="relative w-[270px] shrink-0 snap-start border border-[#d9d7ce] bg-[#f8f7f2] p-4 pt-9">
+                    <span className={`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold tabular-nums">{event.time}</span>
+                      {event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}
+                    </div>
+                    <h3 className="serif mt-3 text-xl leading-snug">{event.title}</h3>
+                    <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#77786f]">{event.detail}</p>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3">
+                      <span className="text-[10px] text-[#8b887d]">{event.kind}</span>
+                      <span className="eyebrow text-[#783d37]">{event.source}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+            <p className="text-[10px] leading-5 text-[#8b887d]">Chronology reflects what the fictional source documents record. It does not establish that separate entries describe the same event or that one event caused another.</p>
+          </section>
 
           <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
             <div>
@@ -180,43 +218,6 @@ export default function Home() {
 <div className="flex items-start gap-3 bg-[#20221f] p-5 text-[#f2f0e9]"><BookOpen size={17} className="mt-0.5 shrink-0 text-[#d4b88d]"/><div><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 text-lg leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p></div></div>
             </aside>
           </div>
-          <section className="mt-10 border-t border-[#d9d7ce] pt-7">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="eyebrow text-[#783d37]">Northbridge / 14 October 2026</div>
-                <h2 className="serif mt-2 text-3xl tracking-tight">Evidence timeline</h2>
-                <p className="mt-2 max-w-xl text-xs leading-5 text-[#77786f]">A source-led sequence of recorded entries. Scroll horizontally to explore; close timestamps remain distinct where the records disagree.</p>
-              </div>
-              <div className="text-[10px] font-semibold uppercase tracking-[.14em] text-[#8b887d]">Scroll to explore&nbsp; →</div>
-            </div>
-            <div className="mt-6 overflow-x-auto pb-4">
-              <div className="relative flex min-w-max gap-3">
-                <div className="absolute left-5 right-5 top-4 h-px bg-[#c9c6ba]"/>
-                {[
-                  {time:"16:10",title:"Inspection listed as pending",detail:"The east service entrance sensor inspection was recorded as pending.",source:"EV-003",kind:"Facilities log"},
-                  {time:"18:55",title:"Reception-area visit",detail:"A technician recorded a separate maintenance visit at reception. The entry does not identify work at the east entrance.",source:"EV-003",kind:"Facilities log"},
-                  {time:"19:40 / 19:48",title:"Corridor alert noted",detail:"The handwritten time is unclear and may read 19:40 or 19:48.",source:"EV-004",kind:"Shift notes",uncertain:true},
-                  {time:"19:42",title:"Access alarm recorded",detail:"The site supervisor recorded an access alarm at the east service entrance.",source:"EV-001",kind:"Incident report"},
-                  {time:"19:49",title:"Panel returned to normal",detail:"The incident report states that the alarm panel returned to normal status.",source:"EV-001",kind:"Incident report"}
-                ].map((event,index) => (
-                  <article key={event.time} className="relative w-[270px] shrink-0 snap-start border border-[#d9d7ce] bg-[#f8f7f2] p-4 pt-9">
-                    <span className={`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold tabular-nums">{event.time}</span>
-                      {event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}
-                    </div>
-                    <h3 className="serif mt-3 text-xl leading-snug">{event.title}</h3>
-                    <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#77786f]">{event.detail}</p>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3">
-                      <span className="text-[10px] text-[#8b887d]">{event.kind}</span>
-                      <span className="eyebrow text-[#783d37]">{event.source}</span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-            <p className="text-[10px] leading-5 text-[#8b887d]">Chronology reflects what the fictional source documents record. It does not establish that separate entries describe the same event or that one event caused another.</p>
-          </section>
           <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#d9d7ce] py-5 text-[10px] text-[#8b887d] md:flex-row"><span>FORENSICQUERY / EVIDENCE, NOT ASSUMPTIONS</span><span>DEMONSTRATION ENVIRONMENT · FICTIONAL CASE DATA</span></footer>
         </section>
       </div>
