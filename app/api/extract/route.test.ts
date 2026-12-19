@@ -81,7 +81,7 @@ describe("PDF extraction API input validation", () => {
     const response = await POST(uploadRequest());
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      text: "First page evidence.\\n\\nSecond page evidence.",
+      text: "First page evidence.\n\nSecond page evidence.",
       pages: ["First page evidence.", "Second page evidence."]
     });
     expect(pdfMock.destroyed).toBe(true);
