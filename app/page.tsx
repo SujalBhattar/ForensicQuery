@@ -151,7 +151,7 @@ export default function Home() {
                 <div className="flex items-start gap-3 px-2 pt-2"><Search className="mt-1 text-[#783d37]" size={18}/><input ref={inputRef} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ask(); }} placeholder="Ask a question across all case files..." className="min-h-12 w-full bg-transparent text-sm outline-none placeholder:text-[#aaa79c]"/></div>
                 <div className="mt-3 flex items-center justify-between border-t border-[#e3e1d8] px-2 pt-2"><span className="text-[10px] text-[#8b887d]">Searching {documents.length} indexed sources</span><button disabled={loading} onClick={() => void ask()} className="flex items-center gap-2 bg-[#783d37] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5f302c] disabled:cursor-wait disabled:opacity-60">{loading ? "Searching..." : "Search evidence"} <ArrowUpRight size={14}/></button></div>
               </div>
-              <div className="mt-4"><div className="eyebrow text-[#8b887d]">Suggested questions</div><div className="mt-2 flex flex-wrap gap-2">{suggested.map((item) => <button key={item} onClick={() => { setQuestion(item); ask(item); }} className="border border-[#d9d7ce] px-3 py-2 text-left text-[11px] text-[#65665e] transition hover:border-[#783d37] hover:text-[#783d37]">{item}</button>)}</div></div>
+              <div className="mt-4"><div className="eyebrow text-[#8b887d]">Suggested questions</div><div className="mt-2 flex gap-2 overflow-x-auto pb-2">{suggested.map((item) => <button key={item} onClick={() => { setQuestion(item); ask(item); }} className="shrink-0 whitespace-nowrap border border-[#d9d7ce] px-3 py-2 text-left text-[11px] text-[#65665e] transition hover:border-[#783d37] hover:text-[#783d37]">{item}</button>)}</div></div>
 
               <div className="mt-9">
                 <div className="flex items-center justify-between border-b border-[#d9d7ce] pb-3"><div className="eyebrow text-[#8b887d]">Query response</div><div className="flex items-center gap-1.5 text-[10px] text-[#8b887d]"><Sparkles size={12}/> Retrieval engine</div></div>
@@ -177,16 +177,46 @@ export default function Home() {
                   {[["01","Source-linked","Every result points to a named evidence file."],["02","Context preserved","Excerpts remain verbatim and inspectable."],["03","Uncertainty visible","Missing support is reported, not invented."]].map(([n,title,desc]) => <div key={n} className="flex gap-3 border-t border-[#d2d0c7] pt-3"><span className="eyebrow text-[#a09b8e]">{n}</span><div><div className="text-xs font-bold">{title}</div><div className="mt-1 text-[11px] leading-5 text-[#77786f]">{desc}</div></div></div>)}
                 </div>
               </div>
-              <div className="border border-[#d9d7ce] p-5">
-                <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Case activity</div><Clock3 size={15} className="text-[#8b887d]"/></div>
-                <div className="mt-5 space-y-5">
-                  {[["14 OCT 2026","Site incident report entered"],["14 OCT 2026","Facilities log updated"],["15 OCT 2026","Witness statement recorded"]].map(([date,event],i) => <div key={event} className="relative flex gap-3"><div className="relative mt-1 flex w-3 justify-center"><span className="h-2 w-2 rounded-full bg-[#783d37]"/>{i < 2 && <span className="absolute top-3 h-8 w-px bg-[#d9d7ce]"/>}</div><div><div className="eyebrow text-[#9a9588]">{date}</div><div className="mt-1 text-xs">{event}</div></div></div>)}
-                </div>
-                <div className="mt-5 border-t border-[#d9d7ce] pt-3 text-[10px] leading-5 text-[#8b887d]">Illustrative chronology from the fictional demonstration set. Event dates are not independently verified.</div>
-              </div>
-              <div className="flex items-start gap-3 bg-[#20221f] p-5 text-[#f2f0e9]"><BookOpen size={17} className="mt-0.5 shrink-0 text-[#d4b88d]"/><div><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 text-lg leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p></div></div>
+<div className="flex items-start gap-3 bg-[#20221f] p-5 text-[#f2f0e9]"><BookOpen size={17} className="mt-0.5 shrink-0 text-[#d4b88d]"/><div><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 text-lg leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p></div></div>
             </aside>
           </div>
+          <section className="mt-10 border-t border-[#d9d7ce] pt-7">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="eyebrow text-[#783d37]">Northbridge / 14 October 2026</div>
+                <h2 className="serif mt-2 text-3xl tracking-tight">Evidence timeline</h2>
+                <p className="mt-2 max-w-xl text-xs leading-5 text-[#77786f]">A source-led sequence of recorded entries. Scroll horizontally to explore; close timestamps remain distinct where the records disagree.</p>
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-[.14em] text-[#8b887d]">Scroll to explore&nbsp; →</div>
+            </div>
+            <div className="mt-6 overflow-x-auto pb-4">
+              <div className="relative flex min-w-max gap-3">
+                <div className="absolute left-5 right-5 top-4 h-px bg-[#c9c6ba]"/>
+                {[
+                  {time:"16:10",title:"Inspection listed as pending",detail:"The east service entrance sensor inspection was recorded as pending.",source:"EV-003",kind:"Facilities log"},
+                  {time:"18:55",title:"Reception-area visit",detail:"A technician recorded a separate maintenance visit at reception. The entry does not identify work at the east entrance.",source:"EV-003",kind:"Facilities log"},
+                  {time:"19:40 / 19:48",title:"Corridor alert noted",detail:"The handwritten time is unclear and may read 19:40 or 19:48.",source:"EV-004",kind:"Shift notes",uncertain:true},
+                  {time:"19:42",title:"Access alarm recorded",detail:"The site supervisor recorded an access alarm at the east service entrance.",source:"EV-001",kind:"Incident report"},
+                  {time:"19:49",title:"Panel returned to normal",detail:"The incident report states that the alarm panel returned to normal status.",source:"EV-001",kind:"Incident report"}
+                ].map((event,index) => (
+                  <article key={event.time} className="relative w-[270px] shrink-0 snap-start border border-[#d9d7ce] bg-[#f8f7f2] p-4 pt-9">
+                    <span className={`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold tabular-nums">{event.time}</span>
+                      {event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}
+                    </div>
+                    <h3 className="serif mt-3 text-xl leading-snug">{event.title}</h3>
+                    <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#77786f]">{event.detail}</p>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3">
+                      <span className="text-[10px] text-[#8b887d]">{event.kind}</span>
+                      <span className="eyebrow text-[#783d37]">{event.source}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+            <p className="text-[10px] leading-5 text-[#8b887d]">Chronology reflects what the fictional source documents record. It does not establish that separate entries describe the same event or that one event caused another.</p>
+          </section>
           <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#d9d7ce] py-5 text-[10px] text-[#8b887d] md:flex-row"><span>FORENSICQUERY / EVIDENCE, NOT ASSUMPTIONS</span><span>DEMONSTRATION ENVIRONMENT · FICTIONAL CASE DATA</span></footer>
         </section>
       </div>
