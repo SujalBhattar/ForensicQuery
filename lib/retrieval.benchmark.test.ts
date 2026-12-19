@@ -50,7 +50,7 @@ const evaluationCases = [
   }
 ] as const;
 
-const irrelevantDocuments = Array.from({ length: 100 }, (_, index) => ({
+const irrelevantDocuments = Array.from({ length: 120 }, (_, index) => ({
   id: `NOISE-${index + 1}`,
   title: `Routine inventory note ${index + 1}`,
   kind: "Inventory note",
