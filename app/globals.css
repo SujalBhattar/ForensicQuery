@@ -177,8 +177,8 @@ main[data-active-section="analysis"] [data-workspace-shell] > section,
 main[data-active-section="timeline"] [data-workspace-shell] > section,
 main[data-active-section="review"] [data-workspace-shell] > section {
   width: 100%;
-  max-width: 1440px;
-  margin-inline: auto;
+  max-width: none;
+  margin-inline: 0;
 }
 main[data-active-section="overview"] [data-workspace-shell] > section > footer,
 main[data-active-section="analysis"] [data-workspace-shell] > section > footer,
