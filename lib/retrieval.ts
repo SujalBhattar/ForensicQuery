@@ -8,11 +8,23 @@ const STOP_WORDS = new Set([
   "on", "in", "do", "is", "it", "at", "to", "of", "by", "as", "or", "be"
 ]);
 
-function normalizeTerm(word: string): string {
+const SILENT_E_TERMS = new Set([
+  "complete", "update", "create", "delete", "operate", "activate", "validate",
+  "translate", "calculate", "separate", "generate", "integrate", "associate",
+  "coordinate", "indicate", "locate", "communicate", "investigate", "demonstrate",
+  "participate", "annotate", "automate", "navigate", "appreciate", "negotiate",
+  "initiate", "estimate", "evaluate", "eliminate", "replicate", "execute", "migrate"
+]);
+
+export function normalizeEvidenceTerm(word: string): string {
   if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
-  // Normalize silent-e forms consistently: "complete" and "completed" both
-  // become "complet", while "update" and "updated" both become "updat".
-  if (word.length > 4 && word.endsWith("te")) return word.slice(0, -1);
+  // Only normalize known silent-e verb forms. A blanket "-te" rule incorrectly
+  // collapsed unrelated words such as "state" into "stat".
+  if (word.length > 5 && word.endsWith("ted")) {
+    const stem = word.slice(0, -2);
+    if (SILENT_E_TERMS.has(`${stem}e`)) return stem;
+  }
+  if (word.length > 4 && SILENT_E_TERMS.has(word)) return word.slice(0, -1);
   if (word.length > 5 && word.endsWith("ion")) return word.slice(0, -3);
   if (word.length > 4 && word.endsWith("ed")) return word.slice(0, -2);
   if (word.length > 4 && word.endsWith("es")) return word.slice(0, -2);
@@ -22,7 +34,7 @@ function normalizeTerm(word: string): string {
 
 function terms(value: string): string[] {
   return value.toLowerCase().match(/[a-z0-9]+/g)
-    ?.map(normalizeTerm)
+    ?.map(normalizeEvidenceTerm)
     .filter((word) => word.length > 1 && !STOP_WORDS.has(word)) ?? [];
 }
 
