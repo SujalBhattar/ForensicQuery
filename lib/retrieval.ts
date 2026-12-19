@@ -1,4 +1,5 @@
 import type { EvidenceDocument, EvidenceHit, QueryResult } from "./types";
+import { splitSentences } from "./text-splitting";
 
 const STOP_WORDS = new Set([
   "the", "and", "for", "that", "with", "from", "this", "was", "were", "are",
@@ -68,9 +69,10 @@ function splitLongPassage(value: string): string[] {
 
 function splitPassages(text: string): string[] {
   return text
-    // Keep timestamp-led log rows independently traceable even when a text
-    // export separates them with only a single newline.
-    .split(/\n{2,}|(?<=\n)(?=\s*\d{1,2}:\d{2}\b)|(?<=[.!?])\s+(?=[A-Z0-9])/)
+    // Keep timestamp-led log rows independently traceable without regex
+    // lookbehind, which is unsupported by older Safari versions.
+    .split(/\n{2,}|\n(?=\s*\d{1,2}:\d{2}\b)/)
+    .flatMap(splitSentences)
     .map((part) => part.replace(/\s+/g, " ").trim())
     .filter((part) => /[\p{L}\p{N}]/u.test(part))
     .flatMap(splitLongPassage);
