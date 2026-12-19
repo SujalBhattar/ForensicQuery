@@ -56,7 +56,7 @@ This document records trust boundaries and controls verified or still requiring 
 - Gemini synthesis is optional, disabled by default, and requires both explicit user opt-in and a server-side `GEMINI_API_KEY`.
 - Gemini-generated prose is an interpretation, not a verified finding. Citation-reference validation is not semantic entailment verification.
 - Evidence is persisted in browser-local IndexedDB for the current browser profile and device. It is not synced or encrypted by the application. Clearing browser site data or losing the profile can remove it; users can export and import versioned JSON backups. Backup files contain full document text and must be stored privately.
-- PDF extraction handles selectable text; scanned-image OCR is not implemented. Fully image-only PDFs receive an explicit no-selectable-text response; mixed PDFs retain empty page slots and flag the exact pages that need OCR.
+- PDF extraction handles selectable text; scanned-image OCR is not implemented. Fully image-only PDFs receive an explicit no-selectable-text response; mixed PDFs retain empty page slots and flag the exact pages that have no selectable text.
 - Retrieval is lexical and heuristic. A missing match is not proof that a fact is absent from the underlying world.
 - This prototype does not implement persistent per-user rate limiting. Add an edge or shared-store limiter before exposing it to untrusted public traffic.
 
@@ -64,7 +64,7 @@ This document records trust boundaries and controls verified or still requiring 
 
 - [ ] Streamed request-size limits are exercised with and without Content-Length.
 - [ ] Invalid, malformed, and over-limit files return bounded errors without crashing the app.
-- [ ] Multi-page PDFs retain correct page locations, flag scanned pages in mixed PDFs, and reject files over the page cap.
+- [ ] Multi-page PDFs retain correct page locations, flag pages without selectable text in mixed PDFs, and reject files over the page cap.
 - [ ] Short log entries, abbreviations, and separate records remain independently retrievable.
 - [ ] Embedded instructions in source documents do not override application instructions.
 - [ ] Generated statements are traceable to exact supporting passages; semantic entailment is reviewed by a human.
