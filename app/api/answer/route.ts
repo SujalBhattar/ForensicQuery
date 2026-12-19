@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildExtractiveAnswer, searchEvidence } from "@/lib/retrieval";
+import { buildExtractiveAnswer, getEvidenceSearchTerms, searchEvidence } from "@/lib/retrieval";
 import { InvalidJsonBodyError, readBoundedJson, RequestBodyTooLargeError } from "@/lib/request-body";
 import type { EvidenceDocument, EvidenceHit } from "@/lib/types";
 import { buildGroundedAnswer } from "@/lib/synthesis";
@@ -155,6 +155,14 @@ async function synthesize(question: string, hits: EvidenceHit[], allowExternalSy
         .filter((item): item is (typeof evidence)[number] => Boolean(item));
       const text = typeof claim.text === "string" ? claim.text.trim() : "";
       if (!text || text.length > 1200 || !supportingEvidence.length) return [];
+      // Citation IDs alone do not establish that a claim is related to its
+      // cited passage. Require a modest lexical anchor; this is a guardrail,
+      // not a semantic entailment proof.
+      const claimTerms = getEvidenceSearchTerms(text);
+      const excerptTerms = new Set(supportingEvidence.flatMap((item) => getEvidenceSearchTerms(item.excerpt)));
+      const overlapCount = claimTerms.filter((term) => excerptTerms.has(term)).length;
+      const requiredOverlap = claimTerms.length <= 2 ? 1 : 2;
+      if (claimTerms.length && overlapCount < requiredOverlap) return [];
       return [{
         text,
         sourceIds: [...new Set(supportingEvidence.map((item) => item.sourceId))],
