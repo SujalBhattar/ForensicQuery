@@ -78,7 +78,7 @@ export async function middleware(request: NextRequest) {
   const password = process.env.APP_ACCESS_PASSWORD ?? "";
   const configured = validConfiguration(username, password);
 
-  if (!configured && process.env.NODE_ENV !== "production" && !username && !password) {
+  if (!configured && process.env.NODE_ENV === "development" && !username && !password) {
     return NextResponse.next();
   }
   if (!configured) return unavailable();
@@ -91,5 +91,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   runtime: "nodejs",
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)"]
+  matcher: ["/:path*"]
 };
