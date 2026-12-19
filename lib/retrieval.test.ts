@@ -255,3 +255,15 @@ describe("cross-document evidence review", () => {
     expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(false);
   });
 });
+
+describe("Unicode and normalized query terms", () => {
+  it("filters stopwords before stemming and normalizes singular/plural forms", () => {
+    const terms = getEvidenceSearchTerms("Does this show the inspections and statuses?");
+    expect(terms).toEqual(["inspect", "status"]);
+  });
+
+  it("retains non-Latin evidence terms and folds accents consistently", () => {
+    expect(getEvidenceSearchTerms("বাংলা নথি")).toHaveLength(2);
+    expect(getEvidenceSearchTerms("José Müller café")).toEqual(["jose", "muller", "cafe"]);
+  });
+});
