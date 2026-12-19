@@ -218,23 +218,34 @@ export default function Home() {
             </div>
             <div className="mt-5 overflow-x-auto">
               <div className="relative min-w-[680px]">
-                <svg viewBox="0 0 1000 250" className="absolute inset-0 h-[250px] w-full" role="img" aria-label="Connections between evidence documents based on review signals">
-                  {reviewSignals.map((signal) => {
+                <svg viewBox="0 0 1000 250" className="pointer-events-none absolute inset-0 h-[250px] w-full" role="img" aria-label="Potential review relationships between evidence documents">
+                  {reviewSignals.map((signal, signalIndex) => {
                     const ids = signal.sources.map((source) => source.id);
                     const positions: Record<string, number> = {};
                     documents.forEach((doc, index) => { positions[doc.id] = 125 + index * (750 / Math.max(1, documents.length - 1)); });
                     const x1 = positions[ids[0]];
                     const x2 = positions[ids[1]];
                     if (x1 === undefined || x2 === undefined) return null;
-                    return <g key={signal.id}><path d={`M ${x1} 118 Q ${(x1+x2)/2} 28 ${x2} 118`} fill="none" stroke="#b47b36" strokeWidth="2" strokeDasharray="6 6"/><circle cx={(x1+x2)/2} cy={72} r="4" fill="#b47b36"/></g>;
+                    const mid = (x1 + x2) / 2;
+                    const curveY = 24 + (signalIndex % 3) * 24;
+                    const label = signal.title.length > 25 ? signal.title.slice(0, 22) + "…" : signal.title;
+                    return <g key={signal.id}>
+                      <path d={`M ${x1} 116 Q ${mid} ${curveY} ${x2} 116`} fill="none" stroke="#b47b36" strokeWidth="2" strokeDasharray="5 6" opacity=".85"/>
+                      <circle cx={x1} cy="116" r="4" fill="#b47b36"/><circle cx={x2} cy="116" r="4" fill="#b47b36"/>
+                      <rect x={mid-76} y={Math.max(2,curveY-14)} width="152" height="20" rx="10" fill="#eee9dc" stroke="#d8c9aa"/>
+                      <text x={mid} y={Math.max(15,curveY)} textAnchor="middle" fontSize="10" fill="#87652f">{label}</text>
+                    </g>;
                   })}
                 </svg>
                 <div className="relative grid min-h-[250px] items-start gap-3" style={{gridTemplateColumns:`repeat(${Math.max(1,documents.length)}, minmax(140px,1fr))`}}>
-                  {documents.map((doc,index) => <button key={doc.id} onClick={() => setSelectedGraphDoc(doc.id)} className={`relative z-10 mt-[92px] min-w-0 border p-3 text-left transition ${selectedGraphDoc === doc.id ? "border-[#783d37] bg-[#faf8f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d2d0c7] bg-[#f5f3ec] hover:border-[#a49c8c]"}`}>
-                    <div className="flex items-center justify-between gap-1"><span className="eyebrow text-[#783d37]">{doc.id}</span><span className={`h-2 w-2 rounded-full ${reviewSignals.some((signal) => signal.sources.some((source) => source.id === doc.id)) ? "bg-[#b47b36]" : "bg-[#9b9b8e]"}`}/></div>
-                    <div className="mt-2 line-clamp-2 text-xs font-bold leading-5">{doc.title}</div>
-                    <div className="mt-2 text-[10px] text-[#8b887d]">{doc.kind}</div>
-                  </button>)}
+                  {documents.map((doc,index) => {
+                    const connections = reviewSignals.filter((signal) => signal.sources.some((source) => source.id === doc.id));
+                    return <button key={doc.id} onClick={() => setSelectedGraphDoc(doc.id)} aria-pressed={selectedGraphDoc === doc.id} className={`relative z-10 mt-[104px] min-w-0 border p-3 text-left transition ${selectedGraphDoc === doc.id ? "border-[#783d37] bg-[#faf8f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d2d0c7] bg-[#f5f3ec] hover:border-[#a49c8c]"}`}>
+                      <div className="flex items-center justify-between gap-1"><span className="eyebrow text-[#783d37]">{doc.id}</span><span className={`h-2 w-2 rounded-full ${connections.length ? "bg-[#b47b36]" : "bg-[#9b9b8e]"}`}/></div>
+                      <div className="mt-2 line-clamp-2 text-xs font-bold leading-5">{doc.title}</div>
+                      <div className="mt-2 flex items-center justify-between gap-2"><span className="truncate text-[10px] text-[#8b887d]">{doc.kind}</span><span className="shrink-0 text-[9px] font-bold text-[#8b642f]">{connections.length} link{connections.length===1?"":"s"}</span></div>
+                    </button>;
+                  })}
                 </div>
               </div>
             </div>
@@ -257,7 +268,7 @@ export default function Home() {
                 </div>
                 <div className="bg-[#f8f7f2] p-4">
                   <div className="eyebrow text-[#8b887d]">Original extracted context</div>
-                  {(selected.pageTexts?.length ? selected.pageTexts : [selected.text]).map((page,index) => <div key={index} className="mt-3 border-l border-[#c7c2b5] pl-3"><div className="text-[9px] font-bold uppercase tracking-wider text-[#8b887d]">{selected.pageTexts?.length ? `Page ${index+1}` : "Text"}</div><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#55574f]">{page}</p></div>)}
+                  {(selected.pageTexts?.length ? selected.pageTexts : [selected.text]).map((page,index) => <details key={index} open={index===0} className="mt-2 border-b border-[#e3e0d6] pb-2 last:border-0"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[#77766d]"><span>{selected.pageTexts?.length ? `Page ${index+1}` : "Full text"}</span><span className="text-[#9a9588]">View context +</span></summary><p className="whitespace-pre-wrap border-l border-[#c7c2b5] pl-3 text-xs leading-5 text-[#55574f]">{page}</p></details>)}
                 </div>
               </div>;
             })()}
