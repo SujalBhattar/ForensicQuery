@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
-import { searchEvidence } from "@/lib/retrieval";
+import { normalizeEvidenceTerm, searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
@@ -15,12 +15,8 @@ const suggested = [
 ];
 
 function normalizeAuditTerm(value: string): string {
-  if (value.length > 5 && value.endsWith("ies")) return value.slice(0, -3) + "y";
   if (value.length > 5 && value.endsWith("ing")) return value.slice(0, -3);
-  if (value.length > 4 && value.endsWith("ed")) return value.slice(0, -2);
-  if (value.length > 4 && value.endsWith("es")) return value.slice(0, -2);
-  if (value.length > 3 && value.endsWith("s")) return value.slice(0, -1);
-  return value;
+  return normalizeEvidenceTerm(value);
 }
 
 export default function Home() {
