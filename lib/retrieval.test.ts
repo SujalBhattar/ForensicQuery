@@ -95,6 +95,21 @@ describe("ForensicQuery evidence retrieval", () => {
     expect(result.hits[0].excerpt).not.toContain("09:14 ENTRY RECEIVED");
   });
 
+  it("does not collapse unrelated words ending in silent e", () => {
+    const document = {
+      id: "STATE-1",
+      title: "State record",
+      kind: "Note",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: "The state report was archived."
+    };
+    const result = searchEvidence("stat", [document]);
+    expect(result.status).toBe("insufficient");
+    expect(result.hits).toHaveLength(0);
+  });
+
   it("normalizes tabs and line breaks inside a passage", () => {
     const document = {
       id: "SPACE-1",
