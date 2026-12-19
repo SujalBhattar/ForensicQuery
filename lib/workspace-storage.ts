@@ -68,7 +68,7 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
     if (!document.ocrConfidence || typeof document.ocrConfidence !== "object" || Array.isArray(document.ocrConfidence)) return false;
     const confidenceEntries = Object.entries(document.ocrConfidence as Record<string, unknown>);
     if (confidenceEntries.length > MAX_PAGES || !confidenceEntries.every(([page, score]) =>
-      /^\\d+$/.test(page) && Number.isInteger(Number(page)) && Number(page) >= 1 &&
+      /^\d+$/.test(page) && Number.isInteger(Number(page)) && Number(page) >= 1 &&
       Number(page) <= (document.pages as number) && typeof score === "number" &&
       Number.isFinite(score) && score >= 0 && score <= 100
     )) return false;
