@@ -64,6 +64,37 @@ describe("ForensicQuery evidence retrieval", () => {
     })).toBe(true);
   });
 
+  it("indexes short records instead of dropping them", () => {
+    const document = {
+      id: "SHORT-1",
+      title: "Short log",
+      kind: "Log",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: "OK"
+    };
+    const result = searchEvidence("OK", [document]);
+    expect(result.status).toBe("supported");
+    expect(result.hits[0].excerpt).toBe("OK");
+  });
+
+  it("keeps timestamped log rows independently retrievable", () => {
+    const document = {
+      id: "LOG-1",
+      title: "Timestamped log",
+      kind: "Log",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: "09:14 ENTRY RECEIVED\\n09:16 REVIEW QUEUED\\n09:19 REVIEW COMPLETE"
+    };
+    const result = searchEvidence("review completed", [document]);
+    expect(result.status).toBe("supported");
+    expect(result.hits[0].excerpt).toContain("09:19 REVIEW COMPLETE");
+    expect(result.hits[0].excerpt).not.toContain("09:14 ENTRY RECEIVED");
+  });
+
   it("normalizes tabs and line breaks inside a passage", () => {
     const document = {
       id: "SPACE-1",
