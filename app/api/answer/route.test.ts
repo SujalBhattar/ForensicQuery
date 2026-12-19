@@ -29,4 +29,35 @@ describe("answer API external synthesis consent", () => {
     expect(payload.provider).toBe("extractive");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+  it("returns a bounded 400 response for malformed JSON", async () => {
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{"
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "The request body must contain valid JSON."
+    });
+  });
+
+  it("rejects malformed evidence metadata before retrieval", async () => {
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        question: "What happened?",
+        documents: [{}]
+      })
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "An evidence document has invalid or oversized metadata."
+    });
+  });
+
 });
