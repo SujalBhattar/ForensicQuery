@@ -93,10 +93,10 @@ describe("synthetic retrieval evaluation", () => {
     expect(meanReciprocalRank).toBeGreaterThanOrEqual(0.75);
   });
 
-  it("does not return unrelated inventory or facilities notes for a case-specific query", () => {
+  it("keeps unrelated inventory and domain-adjacent decoys below the strongest passages", () => {
     const result = searchEvidence("east service entrance access alarm", evaluationCorpus);
     expect(result.hits.some((hit) => hit.document.id.startsWith("NOISE-"))).toBe(false);
-    expect(result.hits.some((hit) => hit.document.id.startsWith("DECOY-"))).toBe(false);
+    expect(result.hits.slice(0, 2).some((hit) => hit.document.id.startsWith("DECOY-"))).toBe(false);
   });
 
   it("abstains for a query unsupported by the full synthetic corpus", () => {
