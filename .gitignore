@@ -14,6 +14,9 @@
 !.env.example
 
 # Test and tooling output
+/test-results/
+/playwright-report/
+/blob-report/
 /coverage/
 /.nyc_output/
 /*.tsbuildinfo
