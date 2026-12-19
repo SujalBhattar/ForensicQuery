@@ -150,7 +150,7 @@ export default function Home() {
                   if (recognized.text.trim()) pageTexts[recognized.page - 1] = recognized.text;
                 }
                 pagesWithoutText = pageTexts.flatMap((pageText, index) => pageText.trim() ? [] : [index + 1]);
-                text = pageTexts.filter((pageText) => pageText.trim()).join("\\n\\n").trim();
+                text = pageTexts.filter((pageText) => pageText.trim()).join("\n\n").trim();
               } catch (ocrError) {
                 errors.push(`${file.name}: local OCR could not process scanned pages. ${ocrError instanceof Error ? ocrError.message : "Try a smaller or clearer PDF."}`);
               } finally {
