@@ -107,7 +107,7 @@ export default function Home() {
   return (
     <main className="min-h-screen w-full max-w-full overflow-x-clip">
       <header className="border-b border-[#d9d7ce] bg-[#f7f5ef]">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 md:px-9">
+        <div className="flex w-full items-center justify-between px-4 py-4 sm:px-6 lg:px-8 2xl:px-10">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center bg-[#783d37] text-[#f7f5ef]"><Fingerprint size={20}/></div>
             <div><div className="text-[13px] font-black tracking-[.19em]">FORENSICQUERY</div><div className="eyebrow mt-1 text-[#85847b]">Evidence intelligence</div></div>
@@ -117,8 +117,8 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full min-w-0 max-w-[1440px] grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="border-b border-[#d9d7ce] bg-[#eae8e0] p-5 md:min-h-[calc(100vh-69px)] md:border-b-0 md:border-r md:p-6">
+      <div className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[270px_minmax(0,1fr)]">
+        <aside className="min-w-0 border-b border-[#d9d7ce] bg-[#eae8e0] p-4 sm:p-5 lg:min-h-[calc(100vh-69px)] lg:border-b-0 lg:border-r lg:p-5 2xl:p-6">
           <div className="eyebrow text-[#8b887d]">Workspace</div>
           <div className="mt-4 flex items-center gap-3 border-b border-[#d2d0c7] pb-5">
             <div className="flex h-10 w-10 items-center justify-center bg-[#d8d5ca] text-[#783d37]"><FolderOpen size={18}/></div>
@@ -141,7 +141,7 @@ export default function Home() {
           <div className="mt-8 flex items-start gap-2 border-l-2 border-[#b47b36] pl-3 text-[10px] leading-relaxed text-[#77786f]"><CircleHelp size={13} className="mt-0.5 shrink-0"/> Demo records are fictional. Search results are retrieval matches, not findings of fact.</div>
         </aside>
 
-        <section className="min-w-0 px-5 py-8 md:px-10 md:py-10">
+        <section className="min-w-0 w-full px-4 py-7 sm:px-6 sm:py-8 lg:px-7 lg:py-9 2xl:px-10 2xl:py-10">
           <div className="paper-grid relative overflow-hidden border-b border-[#d9d7ce] pb-8">
             <div className="relative z-10 max-w-3xl">
               <div className="eyebrow flex items-center gap-2 text-[#783d37]"><span className="h-px w-7 bg-[#783d37]"/> Investigation workspace / 01</div>
@@ -219,7 +219,7 @@ export default function Home() {
               </div>
               <div className="flex items-center gap-2 text-[10px] text-[#8b887d]"><span className="h-2 w-2 rounded-full bg-[#b47b36]"/> Potential discrepancy</div>
             </div>
-            <div className="mt-5 overflow-x-auto">
+            <div className="mt-5 max-w-full overflow-x-auto overscroll-x-contain">
               <div className="relative min-w-[680px]">
                 <svg viewBox="0 0 1000 250" className="pointer-events-none absolute inset-0 h-[250px] w-full" role="img" aria-label="Potential review relationships between evidence documents">
                   {reviewSignals.map((signal, signalIndex) => {
@@ -276,7 +276,7 @@ export default function Home() {
               </div>;
             })()}
           </section>
-          <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
+          <div className="mt-8 grid min-w-0 gap-6 2xl:gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)] 2xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
             <div>
               <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Interrogate the record</div><div className="text-[10px] text-[#8b887d]">NATURAL LANGUAGE SEARCH</div></div>
               <div className="mt-3 border border-[#c9c6ba] bg-[#f8f7f2] p-2 shadow-[0_8px_30px_rgba(32,34,31,.04)] focus-within:border-[#783d37]">
