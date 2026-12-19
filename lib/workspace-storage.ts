@@ -4,6 +4,8 @@ const DATABASE_NAME = "forensicquery-workspace";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "workspaces";
 const ACTIVE_WORKSPACE_KEY = "active";
+const ACTIVE_REVISION_KEY = "active-revision";
+let lastSeenRevision = 0;
 const MAX_DOCUMENTS = 60;
 const MAX_DOCUMENT_CHARS = 500_000;
 const MAX_TOTAL_CHARS = 1_500_000;
@@ -118,14 +120,26 @@ export function validateWorkspaceDocuments(value: unknown): EvidenceDocument[] {
 export async function loadWorkspace(): Promise<EvidenceDocument[] | null> {
   const database = await openDatabase();
   try {
-    const value = await new Promise<unknown>((resolve, reject) => {
+    const stored = await new Promise<{ value: unknown; revision: number }>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readonly");
-      const request = transaction.objectStore(STORE_NAME).get(ACTIVE_WORKSPACE_KEY);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error ?? new Error("Could not read the local workspace."));
+      const store = transaction.objectStore(STORE_NAME);
+      const workspaceRequest = store.get(ACTIVE_WORKSPACE_KEY);
+      const revisionRequest = store.get(ACTIVE_REVISION_KEY);
+      let value: unknown;
+      let revision = 0;
+      let workspaceReady = false;
+      let revisionReady = false;
+      const finish = () => {
+        if (workspaceReady && revisionReady) resolve({ value, revision });
+      };
+      workspaceRequest.onsuccess = () => { value = workspaceRequest.result; workspaceReady = true; finish(); };
+      revisionRequest.onsuccess = () => { revision = Number(revisionRequest.result ?? 0); revisionReady = true; finish(); };
+      workspaceRequest.onerror = () => reject(workspaceRequest.error ?? new Error("Could not read the local workspace."));
+      revisionRequest.onerror = () => reject(revisionRequest.error ?? new Error("Could not read workspace revision."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Local workspace read was aborted."));
     });
-    return value === undefined ? null : validateWorkspaceDocuments(value);
+    lastSeenRevision = Number.isSafeInteger(stored.revision) && stored.revision >= 0 ? stored.revision : 0;
+    return stored.value === undefined ? null : validateWorkspaceDocuments(stored.value);
   } finally {
     database.close();
   }
@@ -137,8 +151,22 @@ export async function saveWorkspace(documents: EvidenceDocument[]): Promise<void
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readwrite");
-      transaction.objectStore(STORE_NAME).put(safeDocuments, ACTIVE_WORKSPACE_KEY);
-      transaction.oncomplete = () => resolve();
+      const store = transaction.objectStore(STORE_NAME);
+      const revisionRequest = store.get(ACTIVE_REVISION_KEY);
+      let nextRevision = lastSeenRevision + 1;
+      revisionRequest.onsuccess = () => {
+        const currentRevision = Number(revisionRequest.result ?? 0);
+        if (currentRevision !== lastSeenRevision) {
+          transaction.abort();
+          reject(new Error("This workspace was changed in another tab. Reload the page before saving to avoid overwriting newer evidence."));
+          return;
+        }
+        nextRevision = currentRevision + 1;
+        store.put(safeDocuments, ACTIVE_WORKSPACE_KEY);
+        store.put(nextRevision, ACTIVE_REVISION_KEY);
+      };
+      revisionRequest.onerror = () => reject(revisionRequest.error ?? new Error("Could not verify workspace revision."));
+      transaction.oncomplete = () => { lastSeenRevision = nextRevision; resolve(); };
       transaction.onerror = () => reject(transaction.error ?? new Error("Could not save the local workspace."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Local workspace save was aborted."));
     });
@@ -153,7 +181,8 @@ export async function clearWorkspace(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readwrite");
       transaction.objectStore(STORE_NAME).delete(ACTIVE_WORKSPACE_KEY);
-      transaction.oncomplete = () => resolve();
+      transaction.objectStore(STORE_NAME).delete(ACTIVE_REVISION_KEY);
+      transaction.oncomplete = () => { lastSeenRevision = 0; resolve(); };
       transaction.onerror = () => reject(transaction.error ?? new Error("Could not discard the saved workspace."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Workspace discard was aborted."));
     });
