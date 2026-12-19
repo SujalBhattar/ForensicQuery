@@ -1,0 +1,92 @@
+import type { EvidenceDocument } from "./types";
+
+export type EvidenceReviewSignal = {
+  id: string;
+  kind: "time-variance" | "status-conflict";
+  title: string;
+  explanation: string;
+  sources: Array<{ id: string; title: string; location: string; excerpt: string }>;
+  confidence: "review";
+};
+
+type Passage = EvidenceReviewSignal["sources"][number] & { text: string; tokens: Set<string> };
+
+const STOP = new Set(["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","reported","show","tell","please","according","record","records","document","documents","evidence","case","file","files","on","in","do","is","it","at","to","of","by","as","or","be","not","no","a","an","their","they","there","had","has"]);
+const EVENT_WORDS = new Set(["alert","alarm","inspection","sensor","visit","maintenance","panel","entrance","corridor"]);
+const TIME = /\\b(?:at\\s+)?(\\d{1,2}:\\d{2})(?:\\s*(?:or|\\/)\\s*(\\d{1,2}:\\d{2}))?/i;
+
+function words(text: string): Set<string> {
+  return new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((word) => word.length > 2 && !STOP.has(word)));
+}
+
+function passages(documents: EvidenceDocument[]): Passage[] {
+  return documents.flatMap((doc) => {
+    const pages = doc.pageTexts?.length ? doc.pageTexts : [doc.text];
+    return pages.flatMap((page, index) => page.split(/(?<=[.!?])\\s+/).map((excerpt) => excerpt.trim()).filter(Boolean).map((excerpt) => ({
+      id: doc.id,
+      title: doc.title,
+      location: doc.pageTexts?.length ? `p. ${index + 1}` : "text",
+      excerpt,
+      text: excerpt.toLowerCase(),
+      tokens: words(excerpt)
+    })));
+  });
+}
+
+function sourcePair(a: Passage, b: Passage) {
+  return [
+    { id: a.id, title: a.title, location: a.location, excerpt: a.excerpt },
+    { id: b.id, title: b.title, location: b.location, excerpt: b.excerpt }
+  ];
+}
+
+export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): EvidenceReviewSignal[] {
+  const items = passages(documents);
+  const signals: EvidenceReviewSignal[] = [];
+
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i];
+      const b = items[j];
+      if (a.id === b.id) continue;
+      const shared = [...a.tokens].filter((token) => b.tokens.has(token));
+      const sharedEvent = shared.some((token) => EVENT_WORDS.has(token));
+
+      const aTime = a.text.match(TIME);
+      const bTime = b.text.match(TIME);
+      if (sharedEvent && aTime && bTime) {
+        const aTimes = [aTime[1], aTime[2]].filter(Boolean);
+        const bTimes = [bTime[1], bTime[2]].filter(Boolean);
+        const differs = aTimes.some((time) => !bTimes.includes(time)) || bTimes.some((time) => !aTimes.includes(time));
+        if (differs && (a.text.includes("alert") || a.text.includes("alarm")) && (b.text.includes("alert") || b.text.includes("alarm"))) {
+          signals.push({
+            id: `time-${a.id}-${b.id}`,
+            kind: "time-variance",
+            title: "Potential time discrepancy",
+            explanation: "Separate records describe an alert or alarm at different or uncertain times. They may refer to related events, but the records do not establish that they are the same event.",
+            sources: sourcePair(a, b),
+            confidence: "review"
+          });
+        }
+      }
+
+      const sameSubject = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
+      const aPending = /\\b(pending|scheduled|awaiting)\\b/.test(a.text);
+      const bPending = /\\b(pending|scheduled|awaiting)\\b/.test(b.text);
+      const aComplete = /\\b(completed|complete|finished|signed off)\\b/.test(a.text);
+      const bComplete = /\\b(completed|complete|finished|signed off)\\b/.test(b.text);
+      if (sameSubject && ((aPending && bComplete) || (bPending && aComplete))) {
+        signals.push({
+          id: `status-${a.id}-${b.id}`,
+          kind: "status-conflict",
+          title: "Conflicting inspection status",
+          explanation: "One record describes the inspection as pending while another describes it as completed. Check dates, scope and original context before treating these entries as a direct conflict.",
+          sources: sourcePair(a, b),
+          confidence: "review"
+        });
+      }
+    }
+  }
+
+  return signals.filter((signal, index, all) => all.findIndex((item) => item.id === signal.id) === index).slice(0, 12);
+}
