@@ -41,8 +41,9 @@ async function main() {
     throw new Error("Set APP_ACCESS_USER and a 16-256 character APP_ACCESS_PASSWORD before starting the production server.");
   }
 
-  const trustedProxyHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10);
-  if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1 || trustedProxyHops > 10) {
+  const trustedProxyHopsValue = process.env.TRUSTED_PROXY_HOPS || "1";
+  const trustedProxyHops = Number(trustedProxyHopsValue);
+  if (!/^[1-9]$/.test(trustedProxyHopsValue) || !Number.isSafeInteger(trustedProxyHops) || trustedProxyHops > 10) {
     throw new Error("TRUSTED_PROXY_HOPS must be an integer from 1 to 10.");
   }
 
@@ -66,7 +67,6 @@ async function main() {
     if (trustProxy && request.headers["x-forwarded-proto"] === "https") {
       response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     }
-    const trustedProxyHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10);
     const clientIp = getClientIp(request, trustProxy, trustedProxyHops);
 
     const authState = authFailures.check(clientIp);
