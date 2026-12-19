@@ -29,8 +29,12 @@ function createEvidenceId(): string {
 
 async function sha256File(file: File): Promise<string | undefined> {
   if (typeof crypto === "undefined" || !crypto.subtle?.digest) return undefined;
-  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return undefined;
+  }
 }
 
 export default function Home() {
