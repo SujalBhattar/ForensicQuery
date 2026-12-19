@@ -16,11 +16,14 @@ const SILENT_E_TERMS = new Set([
   "initiate", "estimate", "evaluate", "eliminate", "replicate", "execute", "migrate"
 ]);
 
-export function normalizeEvidenceTerm(word: string): string {
+export function normalizeEvidenceTerm(input: string): string {
+  let word = input.toLowerCase();
   if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
-  if (word.length > 4 && word.endsWith("ses")) return word.slice(0, -2);
+  if (/(?:ches|shes|xes|zes|sses|ses)$/.test(word)) word = word.slice(0, -2);
+  else if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) word = word.slice(0, -1);
+
   // Only normalize known silent-e verb forms. A blanket "-te" rule incorrectly
-  // collapsed unrelated words such as "state" into "stat".
+  // collapses unrelated words such as "state".
   if (word.length > 5 && word.endsWith("ted")) {
     const stem = word.slice(0, -2);
     if (SILENT_E_TERMS.has(`${stem}e`)) return stem;
@@ -28,10 +31,6 @@ export function normalizeEvidenceTerm(word: string): string {
   if (word.length > 4 && SILENT_E_TERMS.has(word)) return word.slice(0, -1);
   if (word.length > 5 && word.endsWith("ion")) return word.slice(0, -3);
   if (word.length > 4 && word.endsWith("ed")) return word.slice(0, -2);
-  // Remove -es only where English plural spelling adds a syllable. For
-  // words such as "states" and "cases", remove only the final plural -s.
-  if (/(?:ches|shes|xes|zes|sses)$/.test(word)) return word.slice(0, -2);
-  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
   return word;
 }
 
