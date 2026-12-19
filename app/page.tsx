@@ -741,7 +741,7 @@ export default function Home() {
                 <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Answer mode</div><div className="mt-2 text-sm font-semibold">{provider === "gemini-review-required" ? "Assisted synthesis" : provider === "extractive-fallback" ? "Evidence fallback" : "Evidence retrieval"}</div><div className="mt-1 text-[10px] text-[#68665e]">No finding is made automatically</div></div>
               </div>
             </div>
-            <div className="fq-analysis-layout grid min-w-0 gap-6 2xl:gap-10 xl:grid-cols-[minmax(0,1.8fr)_minmax(320px,.9fr)] 2xl:grid-cols-[minmax(0,2fr)_minmax(350px,.85fr)]">
+            <div className="fq-analysis-layout grid min-w-0 grid-cols-1 gap-8 2xl:gap-10">
             <div className="fq-analysis-main min-w-0">
               <div className="flex items-center justify-between"><div className="eyebrow text-[#68665e]">Interrogate the record</div><div className="text-[10px] text-[#68665e]">NATURAL LANGUAGE SEARCH</div></div>
               <div className="fq-search-panel mt-3 border border-[#c9c6ba] bg-[#f8f7f2] p-2 shadow-[0_8px_30px_rgba(32,34,31,.04)] focus-within:border-[#783d37]">
