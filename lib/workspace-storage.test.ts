@@ -58,6 +58,34 @@ describe("local workspace storage", () => {
     }])).rejects.toThrow("invalid or exceeds current limits");
   });
 
+  it("rejects sparse document arrays rather than skipping missing entries", async () => {
+    const sparse = new Array(1) as unknown[];
+    await expect(saveWorkspace(sparse)).rejects.toThrow("invalid or exceeds current limits");
+  });
+
+  it("rejects malformed data already present in IndexedDB", async () => {
+    await saveWorkspace(demoDocuments);
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("forensicquery-workspace", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction("workspaces", "readwrite");
+      transaction.objectStore("workspaces").put([{
+        ...demoDocuments[0],
+        pageTexts: ["one page for a two-page document"]
+      }], "active");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    database.close();
+
+    await expect(loadWorkspace()).rejects.toThrow("invalid or exceeds current limits");
+  });
+
   it("does not silently accept malformed page metadata", async () => {
     await expect(saveWorkspace([{
       ...demoDocuments[0],
