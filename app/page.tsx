@@ -493,6 +493,34 @@ export default function Home() {
         </aside>
 
         <section className="min-w-0 w-full px-4 py-7 sm:px-6 sm:py-8 lg:px-7 lg:py-9 2xl:px-10 2xl:py-10">
+          <section data-section="evidence" hidden={activeSection !== "evidence"} className="w-full">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#d9d7ce] pb-6">
+              <div><div className="eyebrow text-[#783d37]">Investigation workspace / 01</div><h1 className="serif mt-2 text-4xl tracking-tight sm:text-5xl">Evidence library</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-[#62645d]">Every source, in one place. Inspect extracted text, verify file details and keep the original record in view.</p></div>
+              <label className="inline-flex cursor-pointer items-center gap-2 bg-[#783d37] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#5f302c]"><UploadCloud size={15}/> Add evidence<input className="sr-only" type="file" multiple disabled={uploading || !workspaceReady} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="border border-[#dedbd1] bg-[#fbfaf6] p-4"><div className="eyebrow text-[#68665e]">Total sources</div><div className="serif mt-2 text-3xl tabular-nums">{documents.length.toString().padStart(2,"0")}</div><div className="mt-1 text-[10px] text-[#68665e]">Available in this workspace</div></div>
+              <div className="border border-[#dedbd1] bg-[#fbfaf6] p-4"><div className="eyebrow text-[#68665e]">Uploaded by you</div><div className="serif mt-2 text-3xl tabular-nums">{uploadCount.toString().padStart(2,"0")}</div><div className="mt-1 text-[10px] text-[#68665e]">User-supplied files</div></div>
+              <div className="border border-[#dedbd1] bg-[#fbfaf6] p-4"><div className="eyebrow text-[#68665e]">Review signals</div><div className="serif mt-2 text-3xl tabular-nums">{reviewSignals.length.toString().padStart(2,"0")}</div><div className="mt-1 text-[10px] text-[#68665e]">Prompts requiring human review</div></div>
+            </div>
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><div><div className="eyebrow text-[#783d37]">Source register</div><h2 className="serif mt-1 text-2xl">All evidence files</h2></div><span className="text-[10px] uppercase tracking-[.12em] text-[#68665e]">Local workspace · {workspaceReference}</span></div>
+            <div className="mt-3 space-y-2">
+              {documents.map((doc) => <details key={doc.id} className="group border border-[#d9d7ce] bg-[#fbfaf6] open:border-[#b9a99a]">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 p-4 transition hover:bg-white [&::-webkit-details-marker]:hidden">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#dedbd1] bg-[#f2f0e9] text-[#783d37]"><FileText size={17}/></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{doc.title}</span><span className="mt-1 block text-[10px] text-[#68665e]">{doc.id} · {doc.kind} · {doc.date} · {doc.pages} page{doc.pages===1?"":"s"}</span></span>
+                  <span className="hidden text-[10px] font-semibold uppercase tracking-wider text-[#68665e] sm:block">{doc.source === "upload" ? "Uploaded source" : "Demo source"}</span><ChevronDown size={16} className="shrink-0 text-[#783d37] transition group-open:rotate-180"/>
+                </summary>
+                <div className="grid gap-4 border-t border-[#e3e1d8] bg-[#f5f3ec] p-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+                  <div><div className="eyebrow text-[#783d37]">Extracted source text</div><div className="mt-3 max-h-[420px] overflow-y-auto whitespace-pre-wrap border-l-2 border-[#c9c1b3] pl-4 text-xs leading-6 text-[#41433d]">{doc.pageTexts?.length ? doc.pageTexts.map((page,pageIndex) => "PAGE " + (pageIndex+1) + "\n" + page).join("\n\n") : doc.text || "No readable text was extracted from this source."}</div></div>
+                  <aside className="space-y-3 border-t border-[#dedbd1] pt-3 text-[10px] leading-5 text-[#68665e] lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0"><div><div className="eyebrow text-[#783d37]">Source details</div><div className="mt-2"><strong>Reference</strong><br/>{doc.id}</div><div className="mt-2"><strong>Format</strong><br/>{doc.kind}</div><div className="mt-2"><strong>Pages</strong><br/>{doc.pages}</div><div className="mt-2"><strong>Origin</strong><br/>{doc.source === "upload" ? "User upload" : "Fictional demo record"}</div></div>{doc.contentHash && <div className="border-t border-[#dedbd1] pt-3"><strong>SHA-256 fingerprint</strong><p className="mt-1 break-all">{doc.contentHash}</p></div>}{doc.ocrPages?.length ? <div className="border-l-2 border-[#65785a] pl-2 text-[#58664f]">OCR processed · page(s) {doc.ocrPages.join(", ")}</div> : null}{doc.pagesWithoutText?.length ? <div className="border-l-2 border-[#b47b36] pl-2 text-[#8b642f]">No readable text · page(s) {doc.pagesWithoutText.join(", ")}</div> : null}<button type="button" onClick={() => removeEvidenceDocument(doc.id)} className="w-full border border-[#d9d7ce] px-3 py-2 text-left text-[10px] font-bold text-[#783d37] transition hover:border-[#783d37] hover:bg-white">Remove source from workspace</button></aside>
+                </div>
+              </details>)}
+              {!documents.length && <div className="border border-dashed border-[#c9c6ba] bg-[#f8f7f2] p-10 text-center"><FilePlus2 className="mx-auto text-[#783d37]" size={24}/><h3 className="serif mt-3 text-2xl">Your evidence register is empty.</h3><p className="mt-2 text-xs text-[#68665e]">Add a PDF, text, Markdown or CSV file to begin.</p></div>}
+            </div>
+            {uploading && <p role="status" className="mt-4 text-xs font-semibold text-[#783d37]">Reading selected evidence… {ocrStatus}</p>}{uploadMessage && <p role="status" className="mt-3 border-l-2 border-[#b47b36] bg-[#f6f0e5] px-3 py-2 text-xs leading-5 text-[#8b642f]">{uploadMessage}</p>}
+            <p className="mt-5 border-t border-[#d9d7ce] pt-4 text-[10px] leading-5 text-[#68665e]">Extracted text is provided for review and search. Always compare it with the original file, especially where OCR was used. The application does not determine authenticity or evidentiary weight.</p>
+          </section>
           <div data-section="overview" hidden={activeSection !== "overview"} className="paper-grid relative overflow-hidden border-b border-[#d9d7ce] pb-8">
             <div className="relative z-10 max-w-3xl">
               <div className="eyebrow flex items-center gap-2 text-[#783d37]"><span className="h-px w-7 bg-[#783d37]"/> Investigation workspace / 01</div>
