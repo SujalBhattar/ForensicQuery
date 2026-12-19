@@ -146,3 +146,18 @@ export async function saveWorkspace(documents: EvidenceDocument[]): Promise<void
     database.close();
   }
 }
+
+export async function clearWorkspace(): Promise<void> {
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).delete(ACTIVE_WORKSPACE_KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not discard the saved workspace."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Workspace discard was aborted."));
+    });
+  } finally {
+    database.close();
+  }
+}
