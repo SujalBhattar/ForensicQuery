@@ -180,7 +180,7 @@ async function synthesize(question: string, hits: EvidenceHit[], allowExternalSy
 export async function POST(request: Request) {
   try {
     const contentType = request.headers.get("content-type") ?? "";
-    if (!contentType.toLowerCase().startsWith("application/json")) {
+    if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") {
       return NextResponse.json({ error: "A JSON request body is required." }, { status: 415 });
     }
     const body = await readBoundedJson<unknown>(request, MAX_REQUEST_BYTES);
