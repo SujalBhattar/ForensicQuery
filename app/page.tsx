@@ -49,13 +49,21 @@ export default function Home() {
   const reviewSignals = evidenceReview.signals;
   const chronology = useMemo(() => buildCaseChronology(documents), [documents]);
   const selectedTimelineEvent = chronology.events.find((event) => event.id === selectedChronologyEvent);
+  const isDemoWorkspace = documents.length === demoDocuments.length && documents.every((doc, index) => doc.id === demoDocuments[index].id && doc.source === "demo");
+  const workspaceName = isDemoWorkspace ? "Northbridge Inquiry" : "Evidence workspace";
+  const workspaceReference = isDemoWorkspace ? "Case FQ-001 · Demonstration" : `Local workspace · ${documents.length} sources`;
 
   useEffect(() => {
     let active = true;
     loadWorkspace()
       .then((savedWorkspace) => {
         if (!active) return;
-        if (savedWorkspace) setDocuments(savedWorkspace);
+        if (savedWorkspace) {
+          setDocuments(savedWorkspace);
+          setResult(searchEvidence(suggested[0], savedWorkspace));
+          setSelectedGraphDoc(savedWorkspace[0]?.id ?? "");
+          setSelectedChronologyEvent(null);
+        }
         setStorageReady(true);
       })
       .catch((error: unknown) => {
@@ -208,6 +216,8 @@ export default function Home() {
     try {
       const restored = parseWorkspaceBackup(await file.text());
       setDocuments(restored);
+      setSelectedGraphDoc(restored[0]?.id ?? "");
+      setSelectedChronologyEvent(null);
       setQuestion(suggested[0]);
       setResult(searchEvidence(suggested[0], restored));
       setAnswer("");
@@ -270,7 +280,7 @@ export default function Home() {
             <div className="flex h-9 w-9 items-center justify-center bg-[#783d37] text-[#f7f5ef]"><Fingerprint size={20}/></div>
             <div><div className="text-[13px] font-black tracking-[.19em]">FORENSICQUERY</div><div className="eyebrow mt-1 text-[#85847b]">Evidence intelligence</div></div>
           </div>
-          <div className="hidden items-center gap-6 text-xs text-[#77786f] md:flex"><span className="flex items-center gap-2"><span className={`h-1.5 w-1.5 rounded-full ${storageStatus === "saved" ? "bg-[#65785a]" : storageStatus === "error" ? "bg-[#b47b36]" : "bg-[#b8a77e]"}`}/>{storageStatus === "saved" ? "SAVED LOCALLY" : storageStatus === "error" ? "LOCAL SAVE ISSUE" : "SAVING WORKSPACE"}</span><span>FICTIONAL CASE / FQ-001</span></div>
+          <div className="hidden items-center gap-6 text-xs text-[#77786f] md:flex"><span className="flex items-center gap-2"><span className={`h-1.5 w-1.5 rounded-full ${storageStatus === "saved" ? "bg-[#65785a]" : storageStatus === "error" ? "bg-[#b47b36]" : "bg-[#b8a77e]"}`}/>{storageStatus === "saved" ? "SAVED LOCALLY" : storageStatus === "error" ? "LOCAL SAVE ISSUE" : "SAVING WORKSPACE"}</span><span>{isDemoWorkspace ? "FICTIONAL CASE / FQ-001" : "USER-SUPPLIED EVIDENCE / LOCAL WORKSPACE"}</span></div>
           <button className="flex items-center gap-2 border border-[#d9d7ce] px-3 py-2 text-xs font-semibold hover:bg-white"><ShieldCheck size={14}/> Evidence protocol</button>
         </div>
       </header>
@@ -280,7 +290,7 @@ export default function Home() {
           <div className="eyebrow text-[#8b887d]">Workspace</div>
           <div className="mt-4 flex items-center gap-3 border-b border-[#d2d0c7] pb-5">
             <div className="flex h-10 w-10 items-center justify-center bg-[#d8d5ca] text-[#783d37]"><FolderOpen size={18}/></div>
-            <div className="min-w-0"><div className="truncate text-sm font-bold">Northbridge Inquiry</div><div className="mt-1 text-[11px] text-[#77786f]">Case FQ-001 · Demonstration</div></div>
+            <div className="min-w-0"><div className="truncate text-sm font-bold">{workspaceName}</div><div className="mt-1 text-[11px] text-[#77786f]">{workspaceReference}</div></div>
           </div>
           <div className="mt-6 flex items-center justify-between"><span className="eyebrow text-[#8b887d]">Evidence files</span><span className="text-xs tabular-nums text-[#77786f]">{documents.length.toString().padStart(2,"0")}</span></div>
           <div className="mt-3 space-y-1">
@@ -326,7 +336,7 @@ export default function Home() {
           <section className="mt-7 border-t border-[#d9d7ce] pt-7">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="eyebrow text-[#783d37]">Northbridge / 14 October 2026</div>
+                <div className="eyebrow text-[#783d37]">{isDemoWorkspace ? "Northbridge / 14 October 2026" : "User-supplied evidence / recorded dates"}</div>
                 <h2 className="serif mt-2 text-3xl tracking-tight">Evidence timeline</h2>
                 <p className="mt-2 max-w-xl text-xs leading-5 text-[#77786f]">A source-led sequence of recorded entries. Scroll horizontally to explore; close timestamps remain distinct where the records disagree.</p>
               </div>
@@ -524,7 +534,7 @@ export default function Home() {
 <div className="flex items-start gap-3 bg-[#20221f] p-5 text-[#f2f0e9]"><BookOpen size={17} className="mt-0.5 shrink-0 text-[#d4b88d]"/><div><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 text-lg leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p></div></div>
             </aside>
           </div>
-          <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#d9d7ce] py-5 text-[10px] text-[#8b887d] md:flex-row"><span>FORENSICQUERY / EVIDENCE, NOT ASSUMPTIONS</span><span>DEMONSTRATION ENVIRONMENT · FICTIONAL CASE DATA</span></footer>
+          <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#d9d7ce] py-5 text-[10px] text-[#8b887d] md:flex-row"><span>FORENSICQUERY / EVIDENCE, NOT ASSUMPTIONS</span><span>{isDemoWorkspace ? "DEMONSTRATION ENVIRONMENT · FICTIONAL CASE DATA" : "LOCAL WORKSPACE · USER-SUPPLIED SOURCE MATERIAL"}</span></footer>
         </section>
       </div>
     </main>
