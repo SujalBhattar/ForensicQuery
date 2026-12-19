@@ -65,6 +65,7 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | WS-05 | A user opens the app in another browser profile or device. | The workspace is not expected to sync; local storage is scoped to the original browser profile. |
 | WS-06 | A versioned JSON backup is exported and imported; a malformed or unsupported backup is selected. | Valid backups restore all page text after confirmation; invalid backups are rejected without replacing the active workspace. |
 | WS-07 | A user confirms reset to the fictional demo workspace. | Imported evidence is replaced by the demo dataset, and the workspace identity and timeline context update accordingly. |
+| WS-08 | A user confirms removal of one source document. | The source disappears from the workspace, related results and selections are cleared or recomputed, and the updated collection is saved locally. |
 
 ## 7. Untrusted document content
 
