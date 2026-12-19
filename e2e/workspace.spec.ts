@@ -34,6 +34,15 @@ test("loads the fictional workspace and applies security headers", async ({ page
   expect(response?.ok()).toBeTruthy();
   expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response?.headers()["x-frame-options"]).toBe("DENY");
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+  const staticAsset = await page.locator('script[src*="/_next/static/"]').first().getAttribute("src");
+  expect(staticAsset).toBeTruthy();
+  const staticAssetHeaders = await page.evaluate(async (src) => {
+    const assetResponse = await fetch(src);
+    return { status: assetResponse.status, cacheControl: assetResponse.headers.get("cache-control") ?? "" };
+  }, staticAsset);
+  expect(staticAssetHeaders.status).toBe(200);
+  expect(staticAssetHeaders.cacheControl).toContain("immutable");
   await expect(page.getByRole("heading", { name: /The truth is in the evidence/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Northbridge Inquiry" })).toBeVisible();
   await page.getByRole("button", { name: "Show Evidence section" }).click();
