@@ -222,6 +222,10 @@ export default function Home() {
       }
 
       if (additions.length) {
+        answerRequestIdRef.current += 1;
+        answerAbortRef.current?.abort();
+        answerAbortRef.current = null;
+        setLoading(false);
         const nextDocuments = [...documents, ...additions];
         setDocuments(nextDocuments);
         const partialTextDocs = additions.filter((document) => document.pagesWithoutText?.length);
