@@ -9,6 +9,7 @@ import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
 import { loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
 import { createWorkspaceBackup, parseWorkspaceBackup } from "@/lib/workspace-backup";
+import { recognizeScannedPdfPages } from "@/lib/browser-ocr";
 
 const suggested = [
   "What is documented about the east service entrance alert?",
@@ -32,6 +33,7 @@ export default function Home() {
   const [compareRight, setCompareRight] = useState(1);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [ocrStatus, setOcrStatus] = useState("");
   const [uploadMessage, setUploadMessage] = useState("");
   const [allowExternalSynthesis, setAllowExternalSynthesis] = useState(false);
   const [answer, setAnswer] = useState("");
@@ -127,13 +129,34 @@ export default function Home() {
             body.append("file", file);
             const response = await fetch("/api/extract", { method: "POST", body });
             const extracted = await response.json().catch(() => ({})) as { text?: string; pages?: string[]; pagesWithoutText?: number[]; error?: string };
-            if (!response.ok) {
+            const scannedOnlyResponse = response.status === 422 && Boolean(extracted.pagesWithoutText?.length) && Array.isArray(extracted.pages);
+            if (!response.ok && !scannedOnlyResponse) {
               errors.push(`${file.name}: ${extracted.error || "PDF extraction failed."}${extracted.pagesWithoutText?.length ? ` No selectable text on page(s) ${extracted.pagesWithoutText.join(", ")}.` : ""}`);
               continue;
             }
             text = extracted.text ?? "";
             pageTexts = extracted.pages;
             pagesWithoutText = extracted.pagesWithoutText?.length ? extracted.pagesWithoutText : undefined;
+
+            if (pagesWithoutText?.length && pageTexts) {
+              try {
+                setOcrStatus(`Running private, in-browser OCR for ${file.name}…`);
+                const recognizedPages = await recognizeScannedPdfPages(file, pagesWithoutText, (progress) => {
+                  setOcrStatus(`OCR ${file.name}: page ${progress.page} · ${progress.completed}/${progress.total} complete`);
+                });
+                ocrPages = recognizedPages.filter((page) => page.text.trim()).map((page) => page.page);
+                ocrConfidence = Object.fromEntries(recognizedPages.map((page) => [String(page.page), page.confidence]));
+                for (const recognized of recognizedPages) {
+                  if (recognized.text.trim()) pageTexts[recognized.page - 1] = recognized.text;
+                }
+                pagesWithoutText = pageTexts.flatMap((pageText, index) => pageText.trim() ? [] : [index + 1]);
+                text = pageTexts.filter((pageText) => pageText.trim()).join("\\n\\n").trim();
+              } catch (ocrError) {
+                errors.push(`${file.name}: local OCR could not process scanned pages. ${ocrError instanceof Error ? ocrError.message : "Try a smaller or clearer PDF."}`);
+              } finally {
+                setOcrStatus("");
+              }
+            }
           } else if (/\.(txt|md|csv)$/i.test(file.name)) {
             if (file.size > 2 * 1024 * 1024) {
               errors.push(`${file.name}: text files must be 2 MB or smaller.`);
@@ -171,6 +194,8 @@ export default function Home() {
             text,
             pageTexts,
             pagesWithoutText,
+            ocrPages,
+            ocrConfidence,
             source: "upload"
           });
         } catch {
@@ -183,9 +208,13 @@ export default function Home() {
         setDocuments(nextDocuments);
         setQuestion("Summarise the newly uploaded evidence");
         const partialTextDocs = additions.filter((document) => document.pagesWithoutText?.length);
-        const ocrNote = partialTextDocs.length
-          ? ` No selectable text was found on ${partialTextDocs.map((document) => `${document.title}: page(s) ${document.pagesWithoutText?.join(", ")}`).join("; ")}.`
-          : "";
+        const ocrDocs = additions.filter((document) => document.ocrPages?.length);
+        const lowConfidenceDocs = additions.filter((document) => document.ocrConfidence && Object.values(document.ocrConfidence).some((confidence) => confidence < 55));
+        const ocrNote = [
+          ocrDocs.length ? ` OCR completed locally for ${ocrDocs.map((document) => `${document.title}: page(s) ${document.ocrPages?.join(", ")}`).join("; ")}.` : "",
+          partialTextDocs.length ? ` No readable text remains on ${partialTextDocs.map((document) => `${document.title}: page(s) ${document.pagesWithoutText?.join(", ")}`).join("; ")}.` : "",
+          lowConfidenceDocs.length ? " Some OCR pages have low recognition confidence; verify their text against the original PDF." : ""
+        ].join("");
         setUploadMessage(errors.length
           ? `Added ${additions.length} file(s). ${errors.length} file(s) could not be added: ${errors.join(" ")}${ocrNote}`
           : `Added ${additions.length} file(s) successfully.${ocrNote}`);
@@ -194,6 +223,7 @@ export default function Home() {
         setUploadMessage(errors.length ? errors.join(" ") : "No supported files were selected.");
       }
     } finally {
+      setOcrStatus("");
       setUploading(false);
     }
   }
@@ -333,7 +363,7 @@ export default function Home() {
           </div>
           <div className="mt-6 flex items-center justify-between"><span className="eyebrow text-[#8b887d]">Evidence files</span><span className="text-xs tabular-nums text-[#77786f]">{documents.length.toString().padStart(2,"0")}</span></div>
           <div className="mt-3 space-y-1">
-            {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start justify-between gap-2 px-2 py-2.5 hover:bg-[#f2f0e9]"><div className="flex min-w-0 items-start gap-2.5"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div>{doc.pagesWithoutText?.length ? <div className="mt-1 text-[9px] font-semibold text-[#9a5b24]">No selectable text · page(s) {doc.pagesWithoutText.join(", ")}</div> : null}</div></div><button type="button" onClick={() => removeEvidenceDocument(doc.id)} aria-label={`Remove ${doc.title} from workspace`} title="Remove from workspace" className="shrink-0 p-1 text-[#9a9588] hover:bg-white hover:text-[#783d37]"><X size={12}/></button></div>)}
+            {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start justify-between gap-2 px-2 py-2.5 hover:bg-[#f2f0e9]"><div className="flex min-w-0 items-start gap-2.5"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div>{doc.ocrPages?.length ? <div className="mt-1 text-[9px] font-semibold text-[#65785a]">OCR text · page(s) {doc.ocrPages.join(", ")}</div> : null}{doc.pagesWithoutText?.length ? <div className="mt-1 text-[9px] font-semibold text-[#9a5b24]">No readable text · page(s) {doc.pagesWithoutText.join(", ")}</div> : null}</div></div><button type="button" onClick={() => removeEvidenceDocument(doc.id)} aria-label={`Remove ${doc.title} from workspace`} title="Remove from workspace" className="shrink-0 p-1 text-[#9a9588] hover:bg-white hover:text-[#783d37]"><X size={12}/></button></div>)}
           </div>
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
           <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading || !workspaceReady} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
@@ -351,7 +381,7 @@ export default function Home() {
           </div>
           <label className="mt-3 flex items-start gap-2 border border-[#d9d7ce] bg-[#f2f0e9] p-3 text-[10px] leading-relaxed text-[#55574f]"><input type="checkbox" className="mt-0.5 accent-[#783d37]" checked={allowExternalSynthesis} onChange={(event) => setAllowExternalSynthesis(event.target.checked)}/><span><strong>Allow external AI synthesis (optional).</strong> When enabled, retrieved excerpts, source labels and locations, and your question are sent to Google Gemini for drafting. Leave this off to use evidence-only processing without Gemini. Do not submit confidential or sensitive records unless you are authorised to share them with that provider.</span></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">Submitting a question sends your session evidence to the application server for retrieval. Gemini receives retrieved excerpts and their source references only when you enable external synthesis.</p>
-          {uploading && <p role="status" aria-live="polite" className="mt-2 text-[10px] font-semibold text-[#783d37]">Reading selected evidence…</p>}
+          {uploading && <p role="status" aria-live="polite" className="mt-2 text-[10px] font-semibold text-[#783d37]">Reading selected evidence…</p>}{ocrStatus && <p role="status" aria-live="polite" className="mt-2 text-[10px] leading-5 text-[#783d37]">{ocrStatus}</p>}
           {uploadMessage && <p role="status" aria-live="polite" className="mt-2 break-words text-[10px] leading-5 text-[#8b642f]">{uploadMessage}</p>}
           <div className="mt-8 border-t border-[#d2d0c7] pt-5">
             <div className="eyebrow text-[#8b887d]">Case overview</div>
