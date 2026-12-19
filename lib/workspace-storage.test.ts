@@ -87,6 +87,14 @@ describe("local workspace storage", () => {
     await expect(loadWorkspace()).rejects.toThrow("invalid or exceeds current limits");
   });
 
+  it("rejects sparse page-text arrays", async () => {
+    const sparsePages = new Array(2) as string[];
+    await expect(saveWorkspace([{
+      ...demoDocuments[0],
+      pageTexts: sparsePages
+    }])).rejects.toThrow("invalid or exceeds current limits");
+  });
+
   it("does not silently accept malformed page metadata", async () => {
     await expect(saveWorkspace([{
       ...demoDocuments[0],
