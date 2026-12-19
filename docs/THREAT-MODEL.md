@@ -29,7 +29,7 @@ This document records trust boundaries and controls verified or still requiring 
 
 - Application-wide response headers disable MIME sniffing, deny framing, limit referrer disclosure, and disable camera, microphone, and geolocation access. Verify the hosting platform or CDN preserves these headers.
 - The answer endpoint enforces a streamed 8 MiB request-body ceiling before JSON parsing. It validates document shape, unique IDs, page metadata, per-document text, aggregate text, and document count before retrieval.
-- The browser workspace store validates document IDs, metadata, page counts, per-document text, aggregate text, and duplicate IDs before saving or restoring evidence in IndexedDB. Persistence remains local to the browser profile; it is not encryption or access control.
+- The browser workspace store validates document IDs, metadata, page counts, per-document text, aggregate text, and duplicate IDs before saving or restoring evidence in IndexedDB. Versioned JSON backup import applies the same validation and requires confirmation before replacing the active workspace. Persistence remains local to the browser profile; it is not encryption or access control. Exported backups contain full source text.
 - The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, a `%PDF-` signature within the first 1,024 bytes, page count, and extracted-text limits.
 - PDF extraction uses the `pdf-parse` 2.x parser API. It checks the page count before extraction, processes one page at a time, enforces a 250-page cap, a 1.5 million-character aggregate cap, and a 500,000-character per-page ceiling, and destroys parser resources in a `finally` block.
 - Gemini model names are restricted to a conservative identifier character set before being placed in the request URL; the API key is transmitted separately in the `x-goog-api-key` header.
@@ -55,7 +55,7 @@ This document records trust boundaries and controls verified or still requiring 
 - The default answer path is extractive and does not require an external AI API.
 - Gemini synthesis is optional, disabled by default, and requires both explicit user opt-in and a server-side `GEMINI_API_KEY`.
 - Gemini-generated prose is an interpretation, not a verified finding. Citation-reference validation is not semantic entailment verification.
-- Evidence is persisted in browser-local IndexedDB for the current browser profile and device. It is not synced or encrypted by the application. Clearing browser site data or losing the profile can remove it; backup export and restore are not implemented yet.
+- Evidence is persisted in browser-local IndexedDB for the current browser profile and device. It is not synced or encrypted by the application. Clearing browser site data or losing the profile can remove it; users can export and import versioned JSON backups. Backup files contain full document text and must be stored privately.
 - PDF extraction handles selectable text; scanned-image OCR is not implemented. Image-only PDFs receive an explicit no-selectable-text response.
 - Retrieval is lexical and heuristic. A missing match is not proof that a fact is absent from the underlying world.
 - This prototype does not implement persistent per-user rate limiting. Add an edge or shared-store limiter before exposing it to untrusted public traffic.
