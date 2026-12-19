@@ -14,6 +14,7 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | RET-04 | `This document does not establish whether the review was completed.` | `Was the review completed?` | Stop-word handling does not erase meaningful query terms or create false matches. |
 | RET-05 | `The blue folder was stored in cabinet C.` | `Where was the blue folder stored?` | The returned passage contains the location; unrelated passages are not substituted. |
 | RET-06 | `The states were recorded alongside several cases and boxes.` | `state`, `case`, `box` | Common plural forms normalize to their singular roots without collapsing `state` into `stat`. |
+| RET-07 | Four fictional case queries mixed with 24 unrelated inventory notes. | Case-specific questions. | Each expected source appears in the top three; mean reciprocal rank remains at least 0.75 and unrelated notes do not outrank evidence. |
 
 ## 2. Citation and page integrity
 
