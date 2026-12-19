@@ -52,6 +52,28 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
     ) return false;
   }
 
+
+  if (document.ocrPages !== undefined) {
+    if (
+      !Array.isArray(document.ocrPages) ||
+      document.ocrPages.length > MAX_PAGES ||
+      !document.ocrPages.every((page): page is number =>
+        Number.isInteger(page) && page >= 1 && page <= (document.pages as number)
+      ) ||
+      new Set(document.ocrPages).size !== document.ocrPages.length
+    ) return false;
+  }
+
+  if (document.ocrConfidence !== undefined) {
+    if (!document.ocrConfidence || typeof document.ocrConfidence !== "object" || Array.isArray(document.ocrConfidence)) return false;
+    const confidenceEntries = Object.entries(document.ocrConfidence as Record<string, unknown>);
+    if (confidenceEntries.length > MAX_PAGES || !confidenceEntries.every(([page, score]) =>
+      /^\\d+$/.test(page) && Number.isInteger(Number(page)) && Number(page) >= 1 &&
+      Number(page) <= (document.pages as number) && typeof score === "number" &&
+      Number.isFinite(score) && score >= 0 && score <= 100
+    )) return false;
+  }
+
   if (document.pageTexts !== undefined) {
     if (!Array.isArray(document.pageTexts) || document.pageTexts.length !== document.pages) return false;
     const pages: unknown[] = Array.from(document.pageTexts);
