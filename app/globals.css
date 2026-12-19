@@ -165,9 +165,6 @@ main ::-webkit-scrollbar-thumb:hover { background-color: #a9a294; }
 [data-section][hidden] {
   display: none !important;
 }
-main[data-active-section="evidence"] [data-workspace-shell] > section {
-  display: none !important;
-}
 main[data-active-section="evidence"] [data-workspace-shell] > aside {
   min-height: calc(100vh - 70px);
   border-right: 0;
