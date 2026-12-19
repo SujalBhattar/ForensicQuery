@@ -38,6 +38,18 @@ describe("case chronology", () => {
     expect(result.events[0].timeLabel).toBe("19:40 / 19:48");
     expect(result.events[0].uncertain).toBe(true);
   });
+  it("does not normalize impossible or ambiguous source dates into chronology dates", () => {
+    const result = buildCaseChronology([
+      document("The alert was recorded at 08:15.", "2026-02-30"),
+      document("The alert was recorded at 09:15.", "02/03/2026"),
+      document("The alert was recorded at 19:42.", "13 Oct 2026")
+    ]);
+
+    expect(result.events.map((event) => event.timeLabel)).toEqual(["19:42", "08:15", "09:15"]);
+    expect(result.events[1].sourceDate).toBe("2026-02-30");
+    expect(result.events[2].sourceDate).toBe("02/03/2026");
+  });
+
   it("places undated records after dated events without inventing a date", () => {
     const result = buildCaseChronology([
       document("The alert was recorded at 08:15.", "date unavailable"),
