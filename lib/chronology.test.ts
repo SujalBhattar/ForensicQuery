@@ -30,4 +30,4 @@ describe("case chronology", () => {
     expect(result.events[0].timeLabel).toBe("19:40 / 19:48");
     expect(result.events[0].uncertain).toBe(true);
   });
-}
+});
