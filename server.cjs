@@ -1,16 +1,18 @@
 const { createHash, timingSafeEqual } = require("node:crypto");
 const { createServer } = require("node:http");
 const next = require("next");
+const { createAuthFailureLimiter, createFixedWindowLimiter, API_WINDOW_MS } = require("./server-security.cjs");
 
 const hostname = process.env.BIND_HOST || "0.0.0.0";
 const port = Number.parseInt(process.env.PORT || "3000", 10);
 const username = process.env.APP_ACCESS_USER || "";
 const password = process.env.APP_ACCESS_PASSWORD || "";
 const maxCredentialLength = 256;
-const authFailures = new Map();
-const apiRequestWindows = new Map();
-const AUTH_WINDOW_MS = 15 * 60 * 1000;
-const MAX_AUTH_FAILURES = 10;
+const authFailures = createAuthFailureLimiter();
+const apiRequestWindows = {
+  "/api/extract": createFixedWindowLimiter({ limit: 10, windowMs: API_WINDOW_MS }),
+  "/api/answer": createFixedWindowLimiter({ limit: 30, windowMs: API_WINDOW_MS })
+};
 
 function credentialDigest(value) {
   return createHash("sha256").update(value, "utf8").digest();
@@ -18,7 +20,7 @@ function credentialDigest(value) {
 
 function authorized(request) {
   const header = request.headers.authorization || "";
-  const match = /^Basic\s+([A-Za-z0-9+/]+={0,2})$/i.exec(header);
+  const match = /^Basic\\s+([A-Za-z0-9+/]+={0,2})$/i.exec(header);
   if (!match) return false;
   try {
     const decoded = Buffer.from(match[1], "base64").toString("utf8");
@@ -54,61 +56,33 @@ async function main() {
     const clientIp = trustProxy && typeof forwardedFor === "string" && forwardedFor.trim()
       ? forwardedFor.split(",")[0].trim()
       : request.socket.remoteAddress || "unknown";
-    const now = Date.now();
-    let failure = authFailures.get(clientIp);
-    if (failure && now - failure.startedAt >= AUTH_WINDOW_MS) {
-      authFailures.delete(clientIp);
-      failure = undefined;
-    }
-    if (failure && failure.count >= MAX_AUTH_FAILURES) {
-      response.writeHead(429, { "Retry-After": String(Math.ceil((AUTH_WINDOW_MS - (now - failure.startedAt)) / 1000)), "Content-Type": "text/plain; charset=utf-8" });
+
+    const authState = authFailures.consume(clientIp);
+    if (!authState.allowed) {
+      response.writeHead(429, {
+        "Retry-After": String(authState.retryAfterSeconds),
+        "Content-Type": "text/plain; charset=utf-8"
+      });
       response.end("Too many failed authentication attempts. Try again later.");
       return;
     }
     if (!authorized(request)) {
-      if (authFailures.size >= 1000 && !authFailures.has(clientIp)) {
-        for (const [ip, entry] of authFailures) {
-          if (now - entry.startedAt >= AUTH_WINDOW_MS) authFailures.delete(ip);
-        }
-        if (authFailures.size >= 1000) authFailures.delete(authFailures.keys().next().value);
-      }
-      const current = authFailures.get(clientIp);
-      authFailures.set(clientIp, current
-        ? { startedAt: current.startedAt, count: current.count + 1 }
-        : { startedAt: now, count: 1 });
       response.writeHead(401, { "WWW-Authenticate": 'Basic realm="ForensicQuery", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
       response.end("Authentication required.");
       return;
     }
-    authFailures.delete(clientIp);
 
     const requestPath = new URL(request.url, "http://localhost").pathname;
-    const rateRule = requestPath === "/api/extract"
-      ? { limit: 10, windowMs: 60_000 }
-      : requestPath === "/api/answer"
-        ? { limit: 30, windowMs: 60_000 }
-        : null;
-    if (rateRule) {
-      const rateKey = `${clientIp}:${requestPath}`;
-      let window = apiRequestWindows.get(rateKey);
-      if (!window || now - window.startedAt >= rateRule.windowMs) {
-        window = { startedAt: now, count: 0 };
-      }
-      if (window.count >= rateRule.limit) {
+    const limiter = apiRequestWindows[requestPath];
+    if (limiter) {
+      const rateState = limiter.consume(clientIp);
+      if (!rateState.allowed) {
         response.writeHead(429, {
-          "Retry-After": String(Math.ceil((rateRule.windowMs - (now - window.startedAt)) / 1000)),
+          "Retry-After": String(rateState.retryAfterSeconds),
           "Content-Type": "text/plain; charset=utf-8"
         });
         response.end("Too many requests. Please retry shortly.");
         return;
-      }
-      window.count += 1;
-      apiRequestWindows.set(rateKey, window);
-      if (apiRequestWindows.size > 1000) {
-        for (const [key, entry] of apiRequestWindows) {
-          if (now - entry.startedAt >= 60_000) apiRequestWindows.delete(key);
-        }
-        if (apiRequestWindows.size > 1000) apiRequestWindows.delete(apiRequestWindows.keys().next().value);
       }
     }
 
