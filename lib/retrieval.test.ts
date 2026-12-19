@@ -260,6 +260,7 @@ describe("Unicode and normalized query terms", () => {
   it("filters stopwords before stemming and normalizes singular/plural forms", () => {
     const terms = getEvidenceSearchTerms("Does this show the inspections and statuses?");
     expect(terms).toEqual(["inspect", "status"]);
+    expect(getEvidenceSearchTerms("status")).toEqual(["status"]);
   });
 
   it("retains non-Latin evidence terms and folds accents consistently", () => {
