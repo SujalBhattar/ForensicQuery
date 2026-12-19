@@ -66,6 +66,8 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
     ) return false;
   }
 
+  if (document.contentHash !== undefined && (typeof document.contentHash !== "string" || !/^[a-f0-9]{64}$/i.test(document.contentHash))) return false;
+
   if (document.ocrConfidence !== undefined) {
     if (!document.ocrConfidence || typeof document.ocrConfidence !== "object" || Array.isArray(document.ocrConfidence)) return false;
     const confidenceEntries = Object.entries(document.ocrConfidence as Record<string, unknown>);
