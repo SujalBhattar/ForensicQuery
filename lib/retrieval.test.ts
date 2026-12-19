@@ -28,6 +28,22 @@ describe("ForensicQuery evidence retrieval", () => {
     expect(result.hits[0].location).toMatch(/^p\. \d+$/);
   });
 
+  it("bounds very long source paragraphs while retaining searchable evidence", () => {
+    const document = {
+      id: "LONG-1",
+      title: "Long record",
+      kind: "Log",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: `The sensor inspection was pending. ${"Routine administrative note. ".repeat(240)} The sensor inspection remained pending.`
+    };
+    const result = searchEvidence("sensor inspection pending", [document]);
+    expect(result.hits.length).toBeGreaterThan(0);
+    expect(result.hits.every((hit) => hit.excerpt.length <= 1_800)).toBe(true);
+    expect(result.hits.some((hit) => hit.excerpt.includes("sensor inspection"))).toBe(true);
+  });
+
   it("does not invent a narrative in extractive fallback mode", () => {
     const result = searchEvidence("sensor inspection completed", demoDocuments);
     const answer = buildExtractiveAnswer(result.hits);
