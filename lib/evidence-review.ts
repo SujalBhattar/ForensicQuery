@@ -13,7 +13,7 @@ type Passage = EvidenceReviewSignal["sources"][number] & { text: string; tokens:
 
 const STOP = new Set(["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","reported","show","tell","please","according","record","records","document","documents","evidence","case","file","files","on","in","do","is","it","at","to","of","by","as","or","be","not","no","a","an","their","they","there","had","has"]);
 const EVENT_WORDS = new Set(["alert","alarm","inspection","sensor","visit","maintenance","panel","entrance","corridor"]);
-const TIME = /\\b(?:at\\s+)?(\\d{1,2}:\\d{2})(?:\\s*(?:or|\\/)\\s*(\\d{1,2}:\\d{2}))?/i;
+const TIME = /\b(?:at\s+)?(\\d{1,2}:\\d{2})(?:\s*(?:or|\/)\s*(\\d{1,2}:\\d{2}))?/i;
 
 function words(text: string): Set<string> {
   return new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((word) => word.length > 2 && !STOP.has(word)));
@@ -22,7 +22,7 @@ function words(text: string): Set<string> {
 function passages(documents: EvidenceDocument[]): Passage[] {
   return documents.flatMap((doc) => {
     const pages = doc.pageTexts?.length ? doc.pageTexts : [doc.text];
-    return pages.flatMap((page, index) => page.split(/(?<=[.!?])\\s+/).map((excerpt) => excerpt.trim()).filter(Boolean).map((excerpt) => ({
+    return pages.flatMap((page, index) => page.split(/(?<=[.!?])\s+/).map((excerpt) => excerpt.trim()).filter(Boolean).map((excerpt) => ({
       id: doc.id,
       title: doc.title,
       location: doc.pageTexts?.length ? `p. ${index + 1}` : "text",
@@ -50,7 +50,8 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
       const b = items[j];
       if (a.id === b.id) continue;
       const shared = [...a.tokens].filter((token) => b.tokens.has(token));
-      const alertPair = /\\b(alert|alarm)\\b/.test(a.text) && /\\b(alert|alarm)\\b/.test(b.text);\n      const sharedEvent = shared.some((token) => EVENT_WORDS.has(token)) || alertPair;
+      const alertPair = /\b(alert|alarm)\b/.test(a.text) && /\b(alert|alarm)\b/.test(b.text);
+      const sharedEvent = shared.some((token) => EVENT_WORDS.has(token)) || alertPair;
 
       const aTime = a.text.match(TIME);
       const bTime = b.text.match(TIME);
@@ -71,10 +72,10 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
       }
 
       const sameSubject = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
-      const aPending = /\\b(pending|scheduled|awaiting)\\b/.test(a.text);
-      const bPending = /\\b(pending|scheduled|awaiting)\\b/.test(b.text);
-      const aComplete = /\\b(completed|complete|finished|signed off)\\b/.test(a.text);
-      const bComplete = /\\b(completed|complete|finished|signed off)\\b/.test(b.text);
+      const aPending = /\b(pending|scheduled|awaiting)\b/.test(a.text);
+      const bPending = /\b(pending|scheduled|awaiting)\b/.test(b.text);
+      const aComplete = /\b(completed|complete|finished|signed off)\b/.test(a.text);
+      const bComplete = /\b(completed|complete|finished|signed off)\b/.test(b.text);
       if (sameSubject && ((aPending && bComplete) || (bPending && aComplete))) {
         signals.push({
           id: `status-${a.id}-${b.id}`,
