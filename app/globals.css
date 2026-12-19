@@ -381,3 +381,41 @@ main[data-active-section="overview"] [data-section="overview"].grid > div > div:
     padding: 1rem;
   }
 }
+
+
+/* Analysis desk: use the available desktop canvas instead of squeezing the
+   answer and audit into near-equal columns. Keep the evidence question primary. */
+.fq-analysis-layout {
+  align-items: start;
+  min-height: calc(100vh - 330px);
+}
+.fq-analysis-main,
+.fq-analysis-sidebar {
+  min-width: 0;
+}
+.fq-analysis-main > [aria-live="polite"] {
+  min-height: 34rem;
+}
+.fq-analysis-sidebar {
+  border-left: 1px solid var(--fq-line);
+  padding-left: clamp(1rem, 1.8vw, 2rem);
+}
+.fq-analysis-sidebar .fq-disclosure-content {
+  padding: 1rem;
+}
+.fq-analysis-sidebar .fq-disclosure-content > .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 1279px) {
+  .fq-analysis-sidebar {
+    border-left: 0;
+    border-top: 1px solid var(--fq-line);
+    padding-left: 0;
+    padding-top: 1.5rem;
+  }
+}
+@media (max-width: 640px) {
+  .fq-analysis-layout { min-height: 0; }
+  .fq-analysis-main > [aria-live="polite"] { min-height: 0; }
+  .fq-analysis-sidebar .fq-disclosure-content { padding: .75rem; }
+}
