@@ -20,7 +20,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 - An absence of documentation is not proof that an event did not happen.
 - Conflicting accounts must remain distinguishable.
 - The system must not infer identity, guilt, motive, or causation from association.
-- Uploaded material is held in browser memory for the current session; it is sent to the answer endpoint only when a question is submitted.
+- Evidence workspaces are automatically saved in the browser's IndexedDB on the current device and browser profile; they are sent to the answer endpoint only when a question is submitted.
 - The default answer mode is extractive and requires no external AI API.
 - Optional Gemini synthesis is server-side and requires both `GEMINI_API_KEY` and explicit user opt-in. When enabled, the question, retrieved excerpts, and their source labels and locations are sent to Google Gemini. Without opt-in, the system uses evidence-only processing. Model-generated claims are restricted to retrieved source references; if synthesis fails, the system falls back to extractive evidence.
 
@@ -29,6 +29,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 - Next.js 15, React 19, TypeScript, Tailwind CSS.
 - PDF text extraction using the `pdf-parse` 2.x API, with page-by-page processing, page-aware locations, parser cleanup, and per-page/aggregate text limits.
 - TXT, Markdown, and CSV ingestion.
+- Automatic local-only workspace persistence with bounded schema validation; no account sync or server-side evidence database.
 - Passage-level retrieval with term normalization and inverse-document-frequency weighting.
 - Deterministic evidence sufficiency threshold and abstention.
 - Optional Gemini grounded synthesis with citation-reference validation and explicit user opt-in.
@@ -65,7 +66,7 @@ Never commit `.env.local` or expose the API key in client-side code. Without the
 ## Current limitations
 
 - PDF extraction handles selectable text; image-only scanned PDFs are identified with a clear response, but OCR is not yet implemented.
-- Uploaded evidence is session-only and is not persisted to a database.
+- Evidence is persisted in browser-local IndexedDB on the current device and browser profile. It is not uploaded for storage, synced to an account, or encrypted by the application. Clearing site data or losing the browser profile can delete it; export/restore backups are not implemented yet.
 - Authentication and deployment-grade per-user rate limiting are not implemented. Add platform-level access controls and a shared-store or edge rate limiter before exposing a Gemini-enabled instance to untrusted public traffic. The Gemini opt-in is a user-interface consent signal, not an access-control mechanism; direct API callers can request synthesis.
 - Retrieval is lexical with lightweight term normalization, not a trained forensic model.
 - Gemini citations are checked against retrieved source references, but generated prose still requires human review for entailment and context.
