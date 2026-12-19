@@ -253,6 +253,6 @@ export async function POST(request: Request) {
     if (error instanceof InvalidJsonBodyError) {
       return NextResponse.json({ error: "The request body must contain valid JSON." }, { status: 400 });
     }
-    return NextResponse.json({ error: "The question could not be processed. Please try again." }, { status: 400 });
+    return NextResponse.json({ error: "The question could not be processed. Please try again." }, { status: 500 });
   }
 }
