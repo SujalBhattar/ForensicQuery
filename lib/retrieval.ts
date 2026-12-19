@@ -37,12 +37,12 @@ function splitLongPassage(value: string): string[] {
     let boundary = remaining.lastIndexOf(" ", MAX_PASSAGE_CHARS);
     if (boundary < MAX_PASSAGE_CHARS * 0.6) boundary = MAX_PASSAGE_CHARS;
     const chunk = remaining.slice(0, boundary).trim();
-    if (chunk.length > 20) chunks.push(chunk);
+    if (/[a-z0-9]/i.test(chunk)) chunks.push(chunk);
     const nextStart = Math.max(0, boundary - PASSAGE_OVERLAP_CHARS);
     remaining = remaining.slice(nextStart).trim();
   }
 
-  if (remaining.length > 20) chunks.push(remaining);
+  if (/[a-z0-9]/i.test(remaining)) chunks.push(remaining);
   return chunks;
 }
 
