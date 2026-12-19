@@ -32,6 +32,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
+  const [allowExternalSynthesis, setAllowExternalSynthesis] = useState(false);
   const [answer, setAnswer] = useState("");
   const [claims, setClaims] = useState<Array<{ text: string; sourceIds: string[] }>>([]);
   const [provider, setProvider] = useState("extractive");
@@ -154,7 +155,7 @@ export default function Home() {
       const response = await fetch("/api/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: cleanQuestion, documents: sourceDocuments.map((doc) => doc.pageTexts?.length ? { ...doc, text: "" } : doc) })
+        body: JSON.stringify({ question: cleanQuestion, allowExternalSynthesis, documents: sourceDocuments.map((doc) => doc.pageTexts?.length ? { ...doc, text: "" } : doc) })
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Unable to search evidence.");
@@ -212,6 +213,7 @@ export default function Home() {
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
           <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF up to 12 MB; text, Markdown and CSV up to 2 MB each. Maximum 60 files and 1.5 million extracted characters per workspace.</p>
+          <label className="mt-3 flex items-start gap-2 border border-[#d9d7ce] bg-[#f2f0e9] p-3 text-[10px] leading-relaxed text-[#55574f]"><input type="checkbox" className="mt-0.5 accent-[#783d37]" checked={allowExternalSynthesis} onChange={(event) => setAllowExternalSynthesis(event.target.checked)}/><span><strong>Allow external AI synthesis (optional).</strong> When enabled, retrieved excerpts and your question are sent to Google Gemini for drafting. Leave this off to use evidence-only local retrieval and fallback responses. Do not submit confidential or sensitive records unless you are authorised to share them with that provider.</span></label>
           {uploading && <p role="status" aria-live="polite" className="mt-2 text-[10px] font-semibold text-[#783d37]">Reading selected evidence…</p>}
           {uploadMessage && <p role="status" aria-live="polite" className="mt-2 break-words text-[10px] leading-5 text-[#8b642f]">{uploadMessage}</p>}
           <div className="mt-8 border-t border-[#d2d0c7] pt-5">
