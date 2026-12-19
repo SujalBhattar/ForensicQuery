@@ -71,6 +71,17 @@ describe("chronology time ordering", () => {
     expect(result.events.map((event) => event.timeLabel)).toEqual(["9:05 AM", "7:42 PM"]);
   });
 
+
+  it("sorts by an explicit event date when it differs from the source file date", () => {
+    const result = buildCaseChronology([
+      document("The alarm was recorded at 22:00 on 14 Oct 2026.", "15 Oct 2026", "FILED-LATER"),
+      document("The alert was recorded at 23:30.", "14 Oct 2026", "FILED-EARLIER")
+    ]);
+    expect(result.events.map((event) => event.sourceId)).toEqual(["FILED-LATER", "FILED-EARLIER"]);
+    expect(result.events[0].eventDate).toBe("14 Oct 2026");
+    expect(result.events[0].sourceDate).toBe("15 Oct 2026");
+  });
+
   it("keeps undated sources grouped instead of interleaving their clock times", () => {
     const result = buildCaseChronology([
       document("The alert was recorded at 8:00.", "Date unavailable", "A"),
