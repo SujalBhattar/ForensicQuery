@@ -15,22 +15,34 @@ function createFixedWindowLimiter({ limit, windowMs, maxKeys = MAX_TRACKED_KEYS 
     }
   }
 
+  function check(key, now = Date.now()) {
+    const entry = windows.get(key);
+    if (!entry || now - entry.startedAt >= windowMs) return { allowed: true, retryAfterSeconds: 0 };
+    if (entry.count >= limit) {
+      return {
+        allowed: false,
+        retryAfterSeconds: Math.max(1, Math.ceil((windowMs - (now - entry.startedAt)) / 1000))
+      };
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
   return {
+    check,
     consume(key, now = Date.now()) {
+      const state = check(key, now);
+      if (!state.allowed) return state;
       let entry = windows.get(key);
       if (!entry || now - entry.startedAt >= windowMs) {
-        if (!entry) prune(now, key);
+        prune(now, key);
         entry = { startedAt: now, count: 0 };
-      }
-      if (entry.count >= limit) {
-        return {
-          allowed: false,
-          retryAfterSeconds: Math.max(1, Math.ceil((windowMs - (now - entry.startedAt)) / 1000))
-        };
       }
       entry.count += 1;
       windows.set(key, entry);
       return { allowed: true, retryAfterSeconds: 0 };
+    },
+    reset(key) {
+      windows.delete(key);
     },
     size() {
       return windows.size;
@@ -39,12 +51,11 @@ function createFixedWindowLimiter({ limit, windowMs, maxKeys = MAX_TRACKED_KEYS 
 }
 
 function createAuthFailureLimiter(options = {}) {
-  const limiter = createFixedWindowLimiter({
+  return createFixedWindowLimiter({
     limit: MAX_AUTH_FAILURES,
     windowMs: AUTH_WINDOW_MS,
     ...options
   });
-  return limiter;
 }
 
 module.exports = {
