@@ -10,13 +10,13 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 2. Extract PDF text while retaining page locations, or index text, Markdown, and CSV files.
 3. Ask a question across the evidence collection.
 4. Retrieve and rank source passages.
-5. Inspect the verbatim excerpts, source IDs, and page locations behind the response.
+5. Inspect extracted excerpts, source IDs, and page locations behind the response. Whitespace may be normalized during text segmentation, so compare citations with the original file.
 6. Abstain when the evidence does not meet the retrieval threshold.
 
 ## Trust and evidence rules
 
 - Factual claims must be tied to retrieved source passages.
-- Source excerpts remain verbatim and are displayed with their document and location.
+- Retrieved excerpts are displayed with their document and location. Passage segmentation may normalize whitespace; verify the excerpt against the original file before relying on exact formatting.
 - An absence of documentation is not proof that an event did not happen.
 - Conflicting accounts must remain distinguishable.
 - The system must not infer identity, guilt, motive, or causation from association.
@@ -30,8 +30,8 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 - PDF text extraction using the `pdf-parse` 2.x API, with page-by-page processing, page-aware locations, parser cleanup, per-page/aggregate text limits, and detection of pages without selectable text. Scanned pages are rendered with PDF.js and OCR-processed locally in the browser with Tesseract.js (English); page provenance and recognition confidence are retained.
 - TXT, Markdown, and CSV ingestion.
 - Automatic local-only workspace persistence with bounded schema validation, versioned JSON backup export/import, per-source removal, and a confirmed reset to the fictional demo; no account sync or server-side evidence database.
-- Passage-level retrieval with term normalization and inverse-document-frequency weighting.
-- Deterministic evidence sufficiency threshold and abstention.
+- Passage-level retrieval with Unicode-aware term normalization and inverse-document-frequency weighting.
+- Deterministic evidence sufficiency threshold and abstention. Evidence-review candidate analysis is bounded to keep large workspaces responsive; a truncation notice appears when the analysis cap is reached.
 - Optional Gemini grounded synthesis with citation-reference validation and explicit user opt-in.
 - Extractive fallback when external synthesis is not enabled, no API key is configured, or synthesis fails.
 - Fictional Northbridge demonstration case.
