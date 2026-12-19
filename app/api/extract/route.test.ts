@@ -144,7 +144,7 @@ describe("PDF extraction API input validation", () => {
     const response = await POST(uploadRequest());
     expect(response.status).toBe(422);
     const body = await response.json();
-    expect(body.error).toContain("scanned page images");
+    expect(body.error).toContain("local browser OCR");
     expect(body.pages).toEqual([""]);
     expect(body.pagesWithoutText).toEqual([1]);
     expect(pdfMock.destroyed).toBe(true);
