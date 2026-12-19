@@ -21,6 +21,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
-    env: { APP_ACCESS_USER: "e2e", APP_ACCESS_PASSWORD: "e2e-only-test-password" }
+    env: { NODE_ENV: "production", APP_ACCESS_USER: "e2e", APP_ACCESS_PASSWORD: "e2e-only-test-password" }
   }
 });
