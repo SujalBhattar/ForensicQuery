@@ -124,7 +124,7 @@ describe("PDF extraction API input validation", () => {
     expect(pdfMock.destroyed).toBe(true);
   });
 
-  it("reports image-only pages without discarding selectable text from other pages", async () => {
+  it("reports pages without selectable text while preserving other page text", async () => {
     pdfMock.total = 3;
     pdfMock.pageTexts = ["Cover page text.", "", "Final page text."];
 
