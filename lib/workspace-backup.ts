@@ -3,7 +3,7 @@ import { validateWorkspaceDocuments } from "./workspace-storage";
 
 const BACKUP_FORMAT = "forensicquery-workspace";
 const BACKUP_VERSION = 1;
-const MAX_BACKUP_CHARS = 8 * 1024 * 1024;
+const MAX_BACKUP_CHARS = 12 * 1024 * 1024;
 
 export function createWorkspaceBackup(documents: EvidenceDocument[]): string {
   const safeDocuments = validateWorkspaceDocuments(documents);
@@ -17,7 +17,7 @@ export function createWorkspaceBackup(documents: EvidenceDocument[]): string {
 
 export function parseWorkspaceBackup(contents: string): EvidenceDocument[] {
   if (contents.length > MAX_BACKUP_CHARS) {
-    throw new Error("The backup file exceeds the 8 MB import limit.");
+    throw new Error("The backup file exceeds the 12 MB import limit.");
   }
 
   let parsed: unknown;
