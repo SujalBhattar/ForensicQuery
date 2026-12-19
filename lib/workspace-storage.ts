@@ -41,6 +41,17 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
     (document.source !== "demo" && document.source !== "upload")
   ) return false;
 
+  if (document.ocrNeededPages !== undefined) {
+    if (
+      !Array.isArray(document.ocrNeededPages) ||
+      document.ocrNeededPages.length > MAX_PAGES ||
+      !document.ocrNeededPages.every((page): page is number =>
+        Number.isInteger(page) && page >= 1 && page <= (document.pages as number)
+      ) ||
+      new Set(document.ocrNeededPages).size !== document.ocrNeededPages.length
+    ) return false;
+  }
+
   if (document.pageTexts !== undefined) {
     if (!Array.isArray(document.pageTexts) || document.pageTexts.length !== document.pages) return false;
     const pages: unknown[] = Array.from(document.pageTexts);
