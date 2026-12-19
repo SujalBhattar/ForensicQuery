@@ -62,12 +62,12 @@ test("uploads a text source and restores it after reload", async ({ page }) => {
     buffer: Buffer.from("The blue archive lantern was recorded in the north records room.")
   });
 
-  await expect(page.getByText("browser-e2e-note.txt")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("browser-e2e-note.txt", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Added 1 file\(s\) successfully/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible({ timeout: 10_000 });
 
   await page.reload();
-  await expect(page.getByText("browser-e2e-note.txt")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("browser-e2e-note.txt", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Evidence workspace")).toBeVisible();
 });
 
