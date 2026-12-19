@@ -134,4 +134,42 @@ describe("answer API external synthesis consent", () => {
     });
   });
 
+
+  it("falls back when Gemini cites only unknown evidence references", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{
+              text: JSON.stringify({
+                claims: [{ text: "Unsupported claim.", refs: ["E999"] }]
+              })
+            }]
+          }
+        }]
+      }), { status: 200, headers: { "content-type": "application/json" } })
+    );
+
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        question: "Was the sensor inspection completed on 14 October?",
+        allowExternalSynthesis: true,
+        documents: demoDocuments
+      })
+    });
+
+    const response = await POST(request);
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload.provider).toBe("extractive-fallback");
+    expect(payload.claims.every((claim: { sourceIds: string[] }) =>
+      claim.sourceIds.every((sourceId) => demoDocuments.some((doc) => doc.id === sourceId))
+    )).toBe(true);
+    expect(payload.answer).not.toContain("Unsupported claim.");
+  });
+
 });
