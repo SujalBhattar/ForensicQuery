@@ -4,55 +4,74 @@
 
 ForensicQuery is an evidence intelligence workspace for searching fictional case files, asking questions across multiple sources, and inspecting the exact passages behind every answer.
 
-The goal is not to produce confident-sounding summaries. The goal is to make evidence discoverable, traceable, and honest about uncertainty.
-
 ## Core workflow
 
-1. Create a case workspace.
-2. Upload fictional reports, statements, messages, and logs.
-3. Extract and index text while preserving source names and page/section locations.
-4. Ask a natural-language question across the evidence collection.
-5. Inspect an answer alongside verbatim supporting excerpts and source citations.
-6. See when evidence is conflicting or insufficient.
+1. Add fictional reports, statements, messages, and logs.
+2. Extract PDF text while retaining page locations, or index text, Markdown, and CSV files.
+3. Ask a question across the evidence collection.
+4. Retrieve and rank source passages.
+5. Inspect the verbatim excerpts, source IDs, and page locations behind the response.
+6. Abstain when the evidence does not meet the retrieval threshold.
 
-## Product principles
+## Trust and evidence rules
 
-- **Evidence-first:** factual claims must be supported by retrieved source passages.
-- **Traceability:** citations open the exact excerpt and its source location.
-- **Abstention:** if retrieval does not produce adequate support, say so clearly.
-- **Neutrality:** distinguish documented facts, conflicting accounts, and hypotheses.
-- **Privacy-aware:** do not silently persist or transmit uploaded case material.
+- Factual claims must be tied to retrieved source passages.
+- Source excerpts remain verbatim and are displayed with their document and location.
+- An absence of documentation is not proof that an event did not happen.
+- Conflicting accounts must remain distinguishable.
+- The system must not infer identity, guilt, motive, or causation from association.
+- Uploaded material is held in browser memory for the current session; it is sent to the answer endpoint only when a question is submitted.
+- The default answer mode is extractive and requires no external AI API.
+- Optional Gemini synthesis is server-side and only enabled when `GEMINI_API_KEY` is configured. Model-generated claims are restricted to retrieved source references; if synthesis fails, the system falls back to extractive evidence.
 
-## Planned MVP
+## Current implementation
 
-- Multi-file ingestion for PDF and text-based documents.
-- Source library with processing status and document metadata.
-- Hybrid retrieval (lexical ranking first, semantic retrieval where configured).
-- Grounded Q&A with inline citations and expandable excerpts.
-- Explicit insufficient-evidence response.
-- Contradiction review that places differing source passages side by side.
-- Chronological event view based only on dates found in sources.
-- Responsive investigation workspace and a fictional demonstration case.
-
-## Initial technical direction
-
-- Next.js + React + TypeScript
-- Tailwind CSS for a product-specific design system
-- A retrieval layer that returns source IDs, page/section metadata, and exact excerpts
-- Optional LLM synthesis behind a server-side provider interface
-- Deterministic evidence sufficiency checks before generation
-- No mandatory paid API dependency for the core search workflow
-
-The final stack and deployment approach will be validated against the repository and the hackathon's actual rules.
-
-## Trust contract
-
-ForensicQuery is a research aid, not an authority on guilt, identity, or legal conclusions. It must not turn an association, an unverified statement, or a model-generated inference into an established fact. The fictional demo dataset is clearly labelled as synthetic.
-
-## Status
-
-Product direction and initial repository setup. Implementation, tests, and deployment status will be updated as they are verified.
+- Next.js 15, React 19, TypeScript, Tailwind CSS.
+- PDF text extraction with page-aware locations.
+- TXT, Markdown, and CSV ingestion.
+- Passage-level retrieval with term normalization and inverse-document-frequency weighting.
+- Deterministic evidence sufficiency threshold and abstention.
+- Optional Gemini grounded synthesis with citation-reference validation.
+- Extractive fallback when no API key is configured or synthesis fails.
+- Fictional Northbridge demonstration case.
+- Vitest retrieval tests.
 
 ## Local development
 
-Setup instructions will be added with the application scaffold.
+Requirements: Node.js 20 or newer and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+Run retrieval tests:
+
+```bash
+npm test
+```
+
+Create a local `.env.local` only if you want optional Gemini synthesis:
+
+```env
+GEMINI_API_KEY=your_google_ai_studio_key
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+Never commit `.env.local` or expose the API key in client-side code. Without the key, ForensicQuery remains usable in extractive mode.
+
+## Current limitations
+
+- PDF extraction handles selectable text; scanned-image OCR is not yet implemented.
+- Uploaded evidence is session-only and is not persisted to a database.
+- Retrieval is lexical with lightweight term normalization, not a trained forensic model.
+- Gemini citations are checked against retrieved source references, but generated prose still requires human review for entailment and context.
+- The current demonstration dataset is fictional and must not be represented as a real investigation.
+
+## Product principles
+
+**Evidence-first. Traceability. Abstention. Neutrality. Privacy-aware.**
+
+ForensicQuery is a research aid, not an authority on guilt, identity, or legal conclusions.

@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
 import { searchEvidence } from "@/lib/retrieval";
-import type { EvidenceDocument } from "@/lib/types";
+import type { EvidenceDocument, QueryResult } from "@/lib/types";
 
 const suggested = [
   "What is documented about the east service entrance alert?",
@@ -15,11 +15,14 @@ const suggested = [
 export default function Home() {
   const [documents, setDocuments] = useState<EvidenceDocument[]>(demoDocuments);
   const [question, setQuestion] = useState(suggested[0]);
-  const [submitted, setSubmitted] = useState(suggested[0]);
   const [activeHit, setActiveHit] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [claims, setClaims] = useState<Array<{ text: string; sourceIds: string[] }>>([]);
+  const [provider, setProvider] = useState("extractive");
+  const [result, setResult] = useState<QueryResult>(() => searchEvidence(suggested[0], demoDocuments));
   const [showAll, setShowAll] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const result = useMemo(() => searchEvidence(submitted, documents), [submitted, documents]);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
 
   async function handleFiles(files: FileList | null) {
@@ -54,16 +57,38 @@ export default function Home() {
       });
     }
     if (additions.length) {
-      setDocuments((current) => [...current, ...additions]);
-      setSubmitted("Summarise the newly uploaded evidence");
+      const nextDocuments = [...documents, ...additions];
+      setDocuments(nextDocuments);
       setQuestion("Summarise the newly uploaded evidence");
+      void ask("Summarise the newly uploaded evidence", nextDocuments);
     }
   }
 
-  function ask(value = question) {
-    if (!value.trim()) return;
-    setSubmitted(value.trim());
+  async function ask(value = question, sourceDocuments = documents) {
+    if (!value.trim() || loading) return;
+    const cleanQuestion = value.trim();
     setActiveHit(0);
+    setLoading(true);
+    setAnswer("");
+    setClaims([]);
+    try {
+      const response = await fetch("/api/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: cleanQuestion, documents: sourceDocuments })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Unable to search evidence.");
+      setResult(payload as QueryResult);
+      setAnswer(typeof payload.answer === "string" ? payload.answer : "No answer was returned.");
+      setClaims(Array.isArray(payload.claims) ? payload.claims : []);
+      setProvider(typeof payload.provider === "string" ? payload.provider : "extractive");
+    } catch (error) {
+      setResult({ question: cleanQuestion, hits: [], status: "insufficient" });
+      setAnswer(error instanceof Error ? error.message : "Unable to search evidence.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const visibleDocs = showAll ? documents : documents.slice(0, 4);
@@ -120,22 +145,22 @@ export default function Home() {
               <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Interrogate the record</div><div className="text-[10px] text-[#8b887d]">NATURAL LANGUAGE SEARCH</div></div>
               <div className="mt-3 border border-[#c9c6ba] bg-[#f8f7f2] p-2 shadow-[0_8px_30px_rgba(32,34,31,.04)] focus-within:border-[#783d37]">
                 <div className="flex items-start gap-3 px-2 pt-2"><Search className="mt-1 text-[#783d37]" size={18}/><input ref={inputRef} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ask(); }} placeholder="Ask a question across all case files..." className="min-h-12 w-full bg-transparent text-sm outline-none placeholder:text-[#aaa79c]"/></div>
-                <div className="mt-3 flex items-center justify-between border-t border-[#e3e1d8] px-2 pt-2"><span className="text-[10px] text-[#8b887d]">Searching {documents.length} indexed sources</span><button onClick={() => ask()} className="flex items-center gap-2 bg-[#783d37] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5f302c]">Search evidence <ArrowUpRight size={14}/></button></div>
+                <div className="mt-3 flex items-center justify-between border-t border-[#e3e1d8] px-2 pt-2"><span className="text-[10px] text-[#8b887d]">Searching {documents.length} indexed sources</span><button disabled={loading} onClick={() => void ask()} className="flex items-center gap-2 bg-[#783d37] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5f302c] disabled:cursor-wait disabled:opacity-60">{loading ? "Searching..." : "Search evidence"} <ArrowUpRight size={14}/></button></div>
               </div>
               <div className="mt-4"><div className="eyebrow text-[#8b887d]">Suggested questions</div><div className="mt-2 flex flex-wrap gap-2">{suggested.map((item) => <button key={item} onClick={() => { setQuestion(item); ask(item); }} className="border border-[#d9d7ce] px-3 py-2 text-left text-[11px] text-[#65665e] transition hover:border-[#783d37] hover:text-[#783d37]">{item}</button>)}</div></div>
 
               <div className="mt-9">
                 <div className="flex items-center justify-between border-b border-[#d9d7ce] pb-3"><div className="eyebrow text-[#8b887d]">Query response</div><div className="flex items-center gap-1.5 text-[10px] text-[#8b887d]"><Sparkles size={12}/> Retrieval engine</div></div>
-                {result.status === "supported" ? <div className="py-5">
+                {loading ? <div className="my-5 border border-[#d9d7ce] bg-[#f8f7f2] p-5"><div className="text-xs font-bold text-[#783d37]">Searching across {documents.length} evidence sources...</div><p className="mt-2 text-xs text-[#77786f]">Retrieving passages and checking whether the record supports an answer.</p></div> : result.status === "supported" ? <div className="py-5">
                   <div className="flex items-center gap-2 text-xs font-bold text-[#58664f]"><ShieldCheck size={15}/> Relevant evidence located</div>
-                  <p className="serif mt-3 text-2xl leading-snug">The records contain {result.hits.length} relevant passage{result.hits.length === 1 ? "" : "s"} for this question.</p>
+                  <p className="serif mt-3 text-2xl leading-snug">{answer || `The records contain ${result.hits.length} relevant passages for this question.`}</p><div className="mt-2 text-[10px] uppercase tracking-[.14em] text-[#8b887d]">Answer mode · {provider === "gemini" ? "Gemini grounded synthesis" : "Evidence-only fallback"}</div>{claims.length > 0 && <div className="mt-4 space-y-2">{claims.map((claim, index) => <div key={index} className="border-l-2 border-[#b47b36] pl-3"><p className="text-xs leading-5 text-[#41433d]">{claim.text}</p><div className="mt-1 text-[10px] text-[#8b887d]">Cited source IDs: {claim.sourceIds.join(", ")}</div></div>)}</div>
                   <p className="mt-3 max-w-2xl text-xs leading-5 text-[#77786f]">The excerpts below are the source material retrieved by the search. Review the original context before drawing conclusions. A retrieval match is not proof that a claim is true.</p>
                   <div className="mt-6 space-y-3">{result.hits.map((hit, index) => <button key={hit.document.id + index} onClick={() => setActiveHit(index)} className={`block w-full border p-4 text-left transition ${activeHit === index ? "border-[#783d37] bg-[#f8f7f2]" : "border-[#d9d7ce] bg-transparent hover:bg-[#eeece4]"}`}>
                     <div className="flex items-center justify-between gap-3"><span className="eyebrow text-[#783d37]">Source {String(index + 1).padStart(2,"0")} / {hit.document.id}</span><span className="text-[10px] text-[#8b887d]">{hit.document.title} · {hit.location}</span></div>
                     <p className="mt-3 text-sm leading-6 text-[#41433d]">“{hit.excerpt}”</p>
                     <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-[#8b887d]">Lexical relevance · {(hit.score * 100).toFixed(0)}%</span><span className="flex items-center gap-1 text-[10px] font-bold text-[#783d37]">Inspect source <ArrowUpRight size={12}/></span></div>
                   </button>)}</div>
-                </div> : <div className="my-5 border border-[#d8c6a9] bg-[#f6f0e5] p-5"><div className="flex items-center gap-2 text-xs font-bold text-[#8b642f]"><CircleHelp size={16}/> Insufficient evidence</div><p className="serif mt-3 text-2xl">The record doesn't support a reliable answer yet.</p><p className="mt-2 text-xs leading-5 text-[#77786f]">No passage met the current retrieval threshold. Try a different wording or add more source documents. ForensicQuery will not fill gaps with guesses.</p></div>}
+                </div> : <div className="my-5 border border-[#d8c6a9] bg-[#f6f0e5] p-5"><div className="flex items-center gap-2 text-xs font-bold text-[#8b642f]"><CircleHelp size={16}/> Insufficient evidence</div><p className="serif mt-3 text-2xl">The record doesn't support a reliable answer yet.</p><p className="mt-2 text-xs leading-5 text-[#77786f]">{answer || "No passage met the current retrieval threshold. Try a different wording or add more source documents. ForensicQuery will not fill gaps with guesses."}</p></div>}
               </div>
             </div>
 

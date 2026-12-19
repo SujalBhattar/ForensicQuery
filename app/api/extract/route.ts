@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   try {
     const form = await request.formData();
     const file = form.get("file");
-    if (!(file instanceof File) || file.type !== "application/pdf") {
+    if (!(file instanceof File) || (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf")) {
       return NextResponse.json({ error: "A PDF file is required." }, { status: 400 });
     }
     if (file.size > 12 * 1024 * 1024) {

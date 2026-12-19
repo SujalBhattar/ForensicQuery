@@ -1,52 +1,111 @@
 import type { EvidenceDocument, EvidenceHit, QueryResult } from "./types";
 
-const STOP_WORDS = new Set(["the", "and", "for", "that", "with", "from", "this", "was", "were", "are", "what", "when", "where", "who", "does", "did", "about", "into", "have", "has", "been", "reported"]);
+const STOP_WORDS = new Set([
+  "the", "and", "for", "that", "with", "from", "this", "was", "were", "are",
+  "what", "when", "where", "who", "does", "did", "about", "into", "have",
+  "has", "been", "reported", "show", "tell", "please", "according", "record",
+  "records", "document", "documents", "evidence", "case", "file", "files",
+  "on", "in", "do", "is", "it", "at", "to", "of", "by", "as", "or", "be"
+]);
+
+function normalizeTerm(word: string): string {
+  if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  if (word.length > 5 && word.endsWith("ion")) return word.slice(0, -3);
+  if (word.length > 4 && word.endsWith("ed")) return word.slice(0, -2);
+  if (word.length > 4 && word.endsWith("es")) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith("s")) return word.slice(0, -1);
+  return word;
+}
 
 function terms(value: string): string[] {
-  return value.toLowerCase().match(/[a-z0-9]+/g)?.filter((word) => word.length > 2 && !STOP_WORDS.has(word)) ?? [];
+  return value.toLowerCase().match(/[a-z0-9]+/g)
+    ?.map(normalizeTerm)
+    .filter((word) => word.length > 1 && !STOP_WORDS.has(word)) ?? [];
 }
 
 function splitPassages(text: string): string[] {
   return text
-    .split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z])/)
-    .map((part) => part.trim())
-    .filter(Boolean);
+    .split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z0-9])/)
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter((part) => part.length > 20);
+}
+
+type Passage = {
+  document: EvidenceDocument;
+  excerpt: string;
+  location: string;
+  tokens: string[];
+};
+
+function collectPassages(documents: EvidenceDocument[]): Passage[] {
+  return documents.flatMap((document) => {
+    const pages = document.pageTexts?.length ? document.pageTexts : [document.text];
+    return pages.flatMap((pageText, pageIndex) =>
+      splitPassages(pageText).map((excerpt, index) => ({
+        document,
+        excerpt,
+        location: document.pageTexts?.length ? `p. ${pageIndex + 1}` : `text excerpt ${index + 1}`,
+        tokens: terms(excerpt)
+      }))
+    );
+  });
 }
 
 export function searchEvidence(question: string, documents: EvidenceDocument[]): QueryResult {
-  const queryTerms = terms(question);
-  if (!queryTerms.length) return { question, hits: [], status: "insufficient" };
-
-  const hits: EvidenceHit[] = [];
-  for (const document of documents) {
-    const sourcePages = document.pageTexts?.length ? document.pageTexts : [document.text];
-    sourcePages.forEach((sourceText, pageIndex) => {
-      const passages = splitPassages(sourceText);
-      passages.forEach((excerpt, index) => {
-      const passageTerms = terms(excerpt);
-      const unique = new Set(passageTerms);
-      const matched = queryTerms.filter((term) => unique.has(term));
-      const coverage = matched.length / queryTerms.length;
-      const density = matched.length / Math.max(unique.size, 1);
-      const phraseBoost = excerpt.toLowerCase().includes(question.toLowerCase()) ? 0.35 : 0;
-      const score = coverage * 0.75 + density * 0.25 + phraseBoost;
-      if (matched.length > 0) {
-        hits.push({
-          document,
-          excerpt,
-          score: Math.min(score, 1),
-          location: document.pageTexts?.length ? `p. ${pageIndex + 1}` : `text excerpt ${index + 1}`
-        });
-      }
-      });
-    });
+  const queryTerms = [...new Set(terms(question))];
+  if (!queryTerms.length || !documents.length) {
+    return { question, hits: [], status: "insufficient" };
   }
 
-  hits.sort((a, b) => b.score - a.score);
-  const selected = hits.filter((hit) => hit.score >= 0.16).slice(0, 5);
+  const passages = collectPassages(documents);
+  if (!passages.length) return { question, hits: [], status: "insufficient" };
+
+  const documentFrequency = new Map<string, number>();
+  for (const term of queryTerms) {
+    documentFrequency.set(term, passages.filter((passage) => passage.tokens.includes(term)).length);
+  }
+
+  const ranked: EvidenceHit[] = passages.map((passage) => {
+    const uniqueTerms = new Set(passage.tokens);
+    const matched = queryTerms.filter((term) => uniqueTerms.has(term));
+    const coverage = matched.length / queryTerms.length;
+    const weightedTotal = queryTerms.reduce((sum, term) => {
+      const frequency = documentFrequency.get(term) ?? 0;
+      return sum + Math.log(1 + (passages.length - frequency + 0.5) / (frequency + 0.5));
+    }, 0);
+    const weightedMatched = matched.reduce((sum, term) => {
+      const frequency = documentFrequency.get(term) ?? 0;
+      return sum + Math.log(1 + (passages.length - frequency + 0.5) / (frequency + 0.5));
+    }, 0);
+    const weightedCoverage = weightedTotal ? weightedMatched / weightedTotal : 0;
+    const phrase = question.trim().length > 5 &&
+      passage.excerpt.toLowerCase().includes(question.trim().toLowerCase());
+    const score = matched.length < Math.min(2, queryTerms.length)
+      ? 0
+      : Math.min(1, coverage * 0.55 + weightedCoverage * 0.35 + (phrase ? 0.1 : 0));
+
+    return {
+      document: passage.document,
+      excerpt: passage.excerpt,
+      location: passage.location,
+      score
+    };
+  });
+
+  ranked.sort((a, b) => b.score - a.score);
+  const selected = ranked.filter((hit) => hit.score >= 0.22).slice(0, 6);
+
   return {
     question,
     hits: selected,
-    status: selected.length > 0 && selected[0].score >= 0.22 ? "supported" : "insufficient"
+    status: selected.length > 0 && selected[0].score >= 0.30 ? "supported" : "insufficient"
   };
+}
+
+export function buildExtractiveAnswer(hits: EvidenceHit[]): string {
+  if (!hits.length) {
+    return "I couldn't locate enough relevant material in the indexed records to answer this question.";
+  }
+  const sourceCount = new Set(hits.map((hit) => hit.document.id)).size;
+  return `I found ${hits.length} relevant passage${hits.length === 1 ? "" : "s"} across ${sourceCount} source${sourceCount === 1 ? "" : "s"}. The source excerpts below are the available evidence. Read them in context; missing documentation does not establish that an event did not happen.`;
 }
