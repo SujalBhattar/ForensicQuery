@@ -117,6 +117,7 @@ export default function Home() {
         try {
           let text = "";
           let pageTexts: string[] | undefined;
+          let ocrNeededPages: number[] | undefined;
           if (/\.pdf$/i.test(file.name)) {
             if (file.size > 12 * 1024 * 1024) {
               errors.push(`${file.name}: PDF exceeds the 12 MB limit.`);
@@ -125,13 +126,14 @@ export default function Home() {
             const body = new FormData();
             body.append("file", file);
             const response = await fetch("/api/extract", { method: "POST", body });
-            const extracted = await response.json().catch(() => ({})) as { text?: string; pages?: string[]; error?: string };
+            const extracted = await response.json().catch(() => ({})) as { text?: string; pages?: string[]; imageOnlyPages?: number[]; error?: string };
             if (!response.ok) {
-              errors.push(`${file.name}: ${extracted.error || "PDF extraction failed."}`);
+              errors.push(`${file.name}: ${extracted.error || "PDF extraction failed."}${extracted.imageOnlyPages?.length ? ` OCR is needed for page(s) ${extracted.imageOnlyPages.join(", ")}.` : ""}`);
               continue;
             }
             text = extracted.text ?? "";
             pageTexts = extracted.pages;
+            ocrNeededPages = extracted.imageOnlyPages?.length ? extracted.imageOnlyPages : undefined;
           } else if (/\.(txt|md|csv)$/i.test(file.name)) {
             if (file.size > 2 * 1024 * 1024) {
               errors.push(`${file.name}: text files must be 2 MB or smaller.`);
@@ -168,6 +170,7 @@ export default function Home() {
             pages: pageTexts?.length ?? 1,
             text,
             pageTexts,
+            ocrNeededPages,
             source: "upload"
           });
         } catch {
@@ -179,9 +182,13 @@ export default function Home() {
         const nextDocuments = [...documents, ...additions];
         setDocuments(nextDocuments);
         setQuestion("Summarise the newly uploaded evidence");
+        const partialOcr = additions.filter((document) => document.ocrNeededPages?.length);
+        const ocrNote = partialOcr.length
+          ? ` OCR is still needed for ${partialOcr.map((document) => `${document.title}: page(s) ${document.ocrNeededPages?.join(", ")}`).join("; ")}.`
+          : "";
         setUploadMessage(errors.length
-          ? `Added ${additions.length} file(s). ${errors.length} file(s) could not be added: ${errors.join(" ")}`
-          : `Added ${additions.length} file(s) successfully.`);
+          ? `Added ${additions.length} file(s). ${errors.length} file(s) could not be added: ${errors.join(" ")}${ocrNote}`
+          : `Added ${additions.length} file(s) successfully.${ocrNote}`);
         void ask("Summarise the newly uploaded evidence", nextDocuments);
       } else {
         setUploadMessage(errors.length ? errors.join(" ") : "No supported files were selected.");
@@ -326,7 +333,7 @@ export default function Home() {
           </div>
           <div className="mt-6 flex items-center justify-between"><span className="eyebrow text-[#8b887d]">Evidence files</span><span className="text-xs tabular-nums text-[#77786f]">{documents.length.toString().padStart(2,"0")}</span></div>
           <div className="mt-3 space-y-1">
-            {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start justify-between gap-2 px-2 py-2.5 hover:bg-[#f2f0e9]"><div className="flex min-w-0 items-start gap-2.5"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div></div></div><button type="button" onClick={() => removeEvidenceDocument(doc.id)} aria-label={`Remove ${doc.title} from workspace`} title="Remove from workspace" className="shrink-0 p-1 text-[#9a9588] hover:bg-white hover:text-[#783d37]"><X size={12}/></button></div>)}
+            {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start justify-between gap-2 px-2 py-2.5 hover:bg-[#f2f0e9]"><div className="flex min-w-0 items-start gap-2.5"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div>{doc.ocrNeededPages?.length ? <div className="mt-1 text-[9px] font-semibold text-[#9a5b24]">OCR needed · page(s) {doc.ocrNeededPages.join(", ")}</div> : null}</div></div><button type="button" onClick={() => removeEvidenceDocument(doc.id)} aria-label={`Remove ${doc.title} from workspace`} title="Remove from workspace" className="shrink-0 p-1 text-[#9a9588] hover:bg-white hover:text-[#783d37]"><X size={12}/></button></div>)}
           </div>
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
           <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading || !workspaceReady} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
