@@ -27,6 +27,12 @@ function createEvidenceId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
+async function sha256File(file: File): Promise<string | undefined> {
+  if (typeof crypto === "undefined" || !crypto.subtle?.digest) return undefined;
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export default function Home() {
   const [documents, setDocuments] = useState<EvidenceDocument[]>(demoDocuments);
   const [storageReady, setStorageReady] = useState(false);
@@ -202,6 +208,7 @@ export default function Home() {
             continue;
           }
 
+          const contentHash = await sha256File(file);
           acceptedChars += effectiveChars;
           additions.push({
             id: `UP-${createEvidenceId()}`,
@@ -214,6 +221,7 @@ export default function Home() {
             pagesWithoutText,
             ocrPages,
             ocrConfidence,
+            contentHash,
             source: "upload"
           });
         } catch {
