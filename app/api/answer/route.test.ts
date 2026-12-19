@@ -80,6 +80,28 @@ describe("answer API external synthesis consent", () => {
     });
   });
 
+  it("rejects lookalike JSON media types", async () => {
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/jsonp" },
+      body: "{}"
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(415);
+  });
+
+  it("accepts JSON with a charset parameter", async () => {
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ question: "What happened?", documents: [] })
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(200);
+  });
+
   it("returns a bounded 400 response for malformed JSON", async () => {
     const request = new Request("http://localhost/api/answer", {
       method: "POST",
