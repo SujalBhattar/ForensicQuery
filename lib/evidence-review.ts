@@ -92,7 +92,7 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
       const differs = aTimes.some((time) => !bTimes.includes(time)) || bTimes.some((time) => !aTimes.includes(time));
       if (differs && (a.text.includes("alert") || a.text.includes("alarm")) && (b.text.includes("alert") || b.text.includes("alarm"))) {
         signals.push({
-          id: `time-${a.id}-${b.id}`,
+          id: `time-${a.id}-${a.location}-${b.id}-${b.location}`,
           kind: "time-variance",
           title: "Potential time discrepancy",
           explanation: "Separate records describe an alert or alarm at different or uncertain times. They may refer to related events, but the records do not establish that they are the same event.",
@@ -111,7 +111,7 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
     const bComplete = completionPattern.test(b.text) && !negatedCompletionPattern.test(b.text);
     if (sameSubject && ((aPending && bComplete) || (bPending && aComplete))) {
       signals.push({
-        id: `status-${a.id}-${b.id}`,
+        id: `status-${a.id}-${a.location}-${b.id}-${b.location}`,
         kind: "status-conflict",
         title: "Conflicting inspection status",
         explanation: "One record describes the inspection as pending while another describes it as completed. Check dates, scope and original context before treating these entries as a direct conflict.",
