@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The upload exceeds the current size or extraction limits." }, { status: 413 });
     }
 
-    const text = pageTexts.join("\n\n").trim();
+    const text = pageTexts.filter((pageText) => pageText.trim()).join("\n\n").trim();
     const pagesWithoutText = pageTexts.flatMap((pageText, index) => pageText.trim() ? [] : [index + 1]);
     if (!text) {
       return NextResponse.json({
