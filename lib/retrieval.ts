@@ -10,6 +10,9 @@ const STOP_WORDS = new Set([
 
 function normalizeTerm(word: string): string {
   if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  // Normalize silent-e forms consistently: "complete" and "completed" both
+  // become "complet", while "update" and "updated" both become "updat".
+  if (word.length > 4 && word.endsWith("te")) return word.slice(0, -1);
   if (word.length > 5 && word.endsWith("ion")) return word.slice(0, -3);
   if (word.length > 4 && word.endsWith("ed")) return word.slice(0, -2);
   if (word.length > 4 && word.endsWith("es")) return word.slice(0, -2);
