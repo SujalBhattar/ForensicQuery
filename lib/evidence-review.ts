@@ -50,7 +50,7 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
       const b = items[j];
       if (a.id === b.id) continue;
       const shared = [...a.tokens].filter((token) => b.tokens.has(token));
-      const sharedEvent = shared.some((token) => EVENT_WORDS.has(token));
+      const alertPair = /\\b(alert|alarm)\\b/.test(a.text) && /\\b(alert|alarm)\\b/.test(b.text);\n      const sharedEvent = shared.some((token) => EVENT_WORDS.has(token)) || alertPair;
 
       const aTime = a.text.match(TIME);
       const bTime = b.text.match(TIME);
