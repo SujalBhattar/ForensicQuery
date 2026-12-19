@@ -180,6 +180,15 @@ export default function Home() {
           const effectiveChars = pageTexts?.length
             ? pageTexts.reduce((sum, page) => sum + page.length, 0)
             : text.length;
+          const candidateText = pageTexts?.length ? pageTexts.join("\n\n") : text;
+          const duplicate = [...documents, ...additions].some((existing) =>
+            existing.title === file.name &&
+            (existing.pageTexts?.length ? existing.pageTexts.join("\n\n") : existing.text) === candidateText
+          );
+          if (duplicate) {
+            errors.push(`${file.name}: this file is already in the workspace.`);
+            continue;
+          }
           if (!text.trim()) {
             errors.push(`${file.name}: no readable text was found.`);
             continue;
