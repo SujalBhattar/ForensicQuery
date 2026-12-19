@@ -39,7 +39,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 
 ## Local development
 
-Requirements: Node.js 22.13 or newer and npm.
+Requirements: Node.js 22.13 or newer and npm. Local development runs without the shared access gate unless you configure it.
 
 ```bash
 npm install
@@ -77,13 +77,13 @@ GEMINI_API_KEY=your_google_ai_studio_key
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-Never commit `.env.local` or expose the API key in client-side code. Without the key, ForensicQuery remains usable in extractive mode.
+Never commit `.env.local` or expose the API key in client-side code. Without the key, ForensicQuery remains usable in extractive mode. For a production deployment, also configure `APP_ACCESS_USER` and a unique `APP_ACCESS_PASSWORD` of at least 16 characters in the host secret manager.
 
 ## Current limitations
 
 - OCR is limited to 25 scanned pages per PDF. It runs in the browser; page images and recognized text are not uploaded for OCR, but the Tesseract worker/runtime and English language data are fetched from public asset hosts on first use. OCR confidence is a review aid, not a correctness guarantee. Verify every OCR-derived passage against the original PDF. Pages that remain unreadable stay explicitly flagged.
 - Evidence is persisted in browser-local IndexedDB on the current device and browser profile. It is not uploaded for storage, synced to an account, or encrypted by the application. Clearing site data or losing the browser profile can delete it; users can export and import versioned JSON backups. Backup files contain full document text and must be stored privately.
-- Authentication and deployment-grade per-user rate limiting are not implemented. Add platform-level access controls and a shared-store or edge rate limiter before exposing a Gemini-enabled instance to untrusted public traffic. The Gemini opt-in is a user-interface consent signal, not an access-control mechanism; direct API callers can request synthesis.
+- Production requires `APP_ACCESS_USER` and `APP_ACCESS_PASSWORD` (at least 16 characters) for a shared HTTP Basic access gate. If they are missing or invalid, the app fails closed with HTTP 503. Use HTTPS for every deployed environment and keep these credentials in the hosting provider secret store. This is a single shared gate, not per-user accounts, roles, or document-level authorization; use platform identity/access controls for multi-user deployments. Deployment-grade per-user rate limiting is not implemented. Add a shared-store or edge rate limiter before exposing a Gemini-enabled instance to untrusted public traffic. The Gemini opt-in is a user-interface consent signal, not an access-control mechanism; direct API callers can request synthesis once authenticated.
 - Retrieval is lexical with lightweight term normalization, not a trained forensic model.
 - Gemini citations are checked against retrieved source references, but generated prose still requires human review for entailment and context.
 - The current demonstration dataset is fictional and must not be represented as a real investigation.
