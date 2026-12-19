@@ -16,8 +16,70 @@ export type OcrPageResult = {
 };
 
 const MAX_OCR_PAGES = 25;
+const MAX_PDF_PAGES = 250;
+const MAX_PAGE_CHARS = 500_000;
+const MAX_TOTAL_CHARS = 1_500_000;
 
 let workerConfigured = false;
+
+export type ExtractedPdfText = {
+  pages: string[];
+  pagesWithoutText: number[];
+  text: string;
+};
+
+/**
+ * Extract selectable PDF text directly in the browser. The original PDF never
+ * needs to be sent to the application server for indexing.
+ */
+export async function extractPdfTextInBrowser(file: File): Promise<ExtractedPdfText> {
+  if (typeof window === "undefined") {
+    throw new Error("PDF extraction is available only in a browser.");
+  }
+  if (!workerConfigured) {
+    GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+    workerConfigured = true;
+  }
+
+  const loadingTask = getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  try {
+    const pdf = await loadingTask.promise;
+    if (pdf.numPages < 1) throw new Error("The PDF does not contain any readable pages.");
+    if (pdf.numPages > MAX_PDF_PAGES) {
+      throw new Error(`PDFs may contain at most ${MAX_PDF_PAGES} pages.`);
+    }
+
+    const pages: string[] = [];
+    let totalChars = 0;
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
+      try {
+        const content = await page.getTextContent();
+        const pageText = content.items
+          .filter((item): item is typeof item & { str: string } => "str" in item)
+          .map((item) => item.str)
+          .join(" ")
+          .replace(/[\\t ]+/g, " ")
+          .trim();
+        if (pageText.length > MAX_PAGE_CHARS || totalChars + pageText.length > MAX_TOTAL_CHARS) {
+          throw new Error("The PDF exceeds the current extracted-text limits.");
+        }
+        pages.push(pageText);
+        totalChars += pageText.length;
+      } finally {
+        page.cleanup();
+      }
+    }
+
+    return {
+      pages,
+      pagesWithoutText: pages.flatMap((pageText, index) => pageText ? [] : [index + 1]),
+      text: pages.filter(Boolean).join("\\n\\n").trim()
+    };
+  } finally {
+    await loadingTask.destroy();
+  }
+}
 
 /**
  * OCR runs entirely in the user's browser. PDF page images and OCR text are
