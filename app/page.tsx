@@ -117,7 +117,7 @@ export default function Home() {
             id: `UP-${crypto.randomUUID()}`,
             title: file.name,
             kind: file.name.split(".").pop()?.toUpperCase() ?? "Document",
-            date: new Date(file.lastModified).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+            date: "Date unavailable",
             pages: pageTexts?.length ?? 1,
             text,
             pageTexts,
