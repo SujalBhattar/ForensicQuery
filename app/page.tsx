@@ -164,8 +164,8 @@ export default function Home() {
               <div className="relative flex min-w-max gap-3">
                 <div className="absolute left-5 right-5 top-4 h-px bg-[#c9c6ba]"/>
                 {chronology.events.map((event) => (
-                  <button key={event.id} onClick={() => { setSelectedChronologyEvent(event.id); setSelectedGraphDoc(event.sourceId); }} aria-pressed={selectedChronologyEvent === event.id} className={\`relative w-[270px] shrink-0 snap-start border p-4 pt-9 text-left transition \${selectedChronologyEvent === event.id ? "border-[#783d37] bg-[#f8f7f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d9d7ce] bg-[#f8f7f2] hover:border-[#a49c8c]"}\`}>
-                    <span className={\`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] \${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}\`}/>
+                  <button key={event.id} onClick={() => { setSelectedChronologyEvent(event.id); setSelectedGraphDoc(event.sourceId); }} aria-pressed={selectedChronologyEvent === event.id} className={`relative w-[270px] shrink-0 snap-start border p-4 pt-9 text-left transition ${selectedChronologyEvent === event.id ? "border-[#783d37] bg-[#f8f7f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d9d7ce] bg-[#f8f7f2] hover:border-[#a49c8c]"}`}>
+                    <span className={`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>
                     <div className="flex items-center justify-between gap-2"><span className="text-sm font-bold tabular-nums">{event.timeLabel}</span>{event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}</div>
                     <h3 className="serif mt-3 text-xl leading-snug">{event.title}</h3>
                     <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#77786f]">{event.excerpt}</p>
