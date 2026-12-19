@@ -21,7 +21,7 @@ This document records trust boundaries and controls verified or still requiring 
 ## Trust boundaries and data flow
 
 1. **Browser to upload endpoint:** A user-selected file is submitted for text extraction. Treat the file name, MIME type, metadata, and file contents as untrusted.
-2. **Browser-held evidence to answer endpoint:** The current application keeps uploaded evidence in browser memory and sends it to the answer endpoint when the user submits a question. Treat both the question and all document text as untrusted input.
+2. **Browser-local evidence to answer endpoint:** Evidence documents are automatically persisted in IndexedDB in the current browser profile and loaded into the workspace on startup. They are sent to the answer endpoint only when the user submits a question. Treat both the question and all document text as untrusted input.
 3. **Server to optional Gemini API:** Retrieved evidence excerpts are sent to Google's Gemini API only when the user explicitly enables the external-synthesis option and `GEMINI_API_KEY` is configured. The default is evidence-only processing. The API key remains server-side and is sent in the `x-goog-api-key` request header rather than the URL. Do not enable this path for confidential or personally identifying material.
 4. **Answer to user:** Retrieved excerpts and generated answer text are displayed as separate evidence and interpretation layers. A citation reference establishes where a passage came from; it does not by itself prove that every sentence in generated prose is entailed by that passage.
 
@@ -29,6 +29,7 @@ This document records trust boundaries and controls verified or still requiring 
 
 - Application-wide response headers disable MIME sniffing, deny framing, limit referrer disclosure, and disable camera, microphone, and geolocation access. Verify the hosting platform or CDN preserves these headers.
 - The answer endpoint enforces a streamed 8 MiB request-body ceiling before JSON parsing. It validates document shape, unique IDs, page metadata, per-document text, aggregate text, and document count before retrieval.
+- The browser workspace store validates document IDs, metadata, page counts, per-document text, aggregate text, and duplicate IDs before saving or restoring evidence in IndexedDB. Persistence remains local to the browser profile; it is not encryption or access control.
 - The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, a `%PDF-` signature within the first 1,024 bytes, page count, and extracted-text limits.
 - PDF extraction uses the `pdf-parse` 2.x parser API. It checks the page count before extraction, processes one page at a time, enforces a 250-page cap, a 1.5 million-character aggregate cap, and a 500,000-character per-page ceiling, and destroys parser resources in a `finally` block.
 - Gemini model names are restricted to a conservative identifier character set before being placed in the request URL; the API key is transmitted separately in the `x-goog-api-key` header.
@@ -45,7 +46,7 @@ This document records trust boundaries and controls verified or still requiring 
 | Misleading or incorrect page locations | Users may inspect the wrong source context. | Page metadata is validated and exact excerpt locations are carried with accepted claims. Verify multi-page behavior in the browser. |
 | False contradiction or chronology signals | Keyword heuristics can overstate disagreement or event order. | Signals remain review prompts. Negation, uncertainty, and event identity still require regression coverage. |
 | API key exposure | A leaked key can be used outside the application. | Key is read from server-side environment configuration and is not returned by the route. Verify deployment secrets and client bundles. |
-| Sensitive-data disclosure | Evidence may contain private or confidential information. | External synthesis is off by default and requires an explicit opt-in. The UI explains that retrieved excerpts, source labels and locations, and the question are sent to Google Gemini. Do not upload real investigative, confidential, or personally identifying records. |
+| Sensitive-data disclosure | Evidence may contain private or confidential information. | External synthesis is off by default and requires an explicit opt-in. The UI explains that retrieved excerpts, source labels and locations, and the question are sent to Google Gemini. Local IndexedDB is not encrypted by the application and is accessible to someone with access to the same browser profile. Do not upload real investigative, confidential, or personally identifying records. |
 | Denial of service | Large collections or repeated requests can exhaust resources or external API quota. | Request, document, page and text limits are implemented. Per-user rate limiting still requires a deployment-aware store or edge control. |
 | Cross-site framing and browser leakage | The interface could be embedded or expose referrer information. | Next.js config sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a strict referrer policy, and a restrictive permissions policy. Verify these survive the deployed hosting/CDN path. |
 
@@ -54,7 +55,7 @@ This document records trust boundaries and controls verified or still requiring 
 - The default answer path is extractive and does not require an external AI API.
 - Gemini synthesis is optional, disabled by default, and requires both explicit user opt-in and a server-side `GEMINI_API_KEY`.
 - Gemini-generated prose is an interpretation, not a verified finding. Citation-reference validation is not semantic entailment verification.
-- Uploaded evidence is session-only browser memory, not database persistence.
+- Evidence is persisted in browser-local IndexedDB for the current browser profile and device. It is not synced or encrypted by the application. Clearing browser site data or losing the profile can remove it; backup export and restore are not implemented yet.
 - PDF extraction handles selectable text; scanned-image OCR is not implemented. Image-only PDFs receive an explicit no-selectable-text response.
 - Retrieval is lexical and heuristic. A missing match is not proof that a fact is absent from the underlying world.
 - This prototype does not implement persistent per-user rate limiting. Add an edge or shared-store limiter before exposing it to untrusted public traffic.
