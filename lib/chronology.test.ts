@@ -26,7 +26,8 @@ describe("case chronology", () => {
 
   it("preserves uncertain alternative times", () => {
     const result = buildCaseChronology([document("The handwritten time is unclear and may read 19:40 or 19:48.")]);
-    expect(result.events).toHaveLength(2);
-    expect(result.events.every((event) => event.uncertain)).toBe(true);
+    expect(result.events).toHaveLength(1);
+    expect(result.events[0].timeLabel).toBe("19:40 / 19:48");
+    expect(result.events[0].uncertain).toBe(true);
   });
 }
