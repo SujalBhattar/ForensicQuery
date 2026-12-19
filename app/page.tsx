@@ -121,6 +121,8 @@ export default function Home() {
           let text = "";
           let pageTexts: string[] | undefined;
           let pagesWithoutText: number[] | undefined;
+          let ocrPages: number[] | undefined;
+          let ocrConfidence: Record<string, number> | undefined;
           if (/\.pdf$/i.test(file.name)) {
             if (file.size > 12 * 1024 * 1024) {
               errors.push(`${file.name}: PDF exceeds the 12 MB limit.`);
@@ -145,13 +147,12 @@ export default function Home() {
                 const recognizedPages = await recognizeScannedPdfPages(file, pagesWithoutText, (progress) => {
                   setOcrStatus(`OCR ${file.name}: page ${progress.page} · ${progress.completed}/${progress.total} complete`);
                 });
-                ocrPages = recognizedPages.filter((page) => page.text.trim()).map((page) => page.page);
-                ocrConfidence = Object.fromEntries(recognizedPages.map((page) => [String(page.page), page.confidence]));
-                for (const recognized of recognizedPages) {
-                  if (recognized.text.trim()) pageTexts[recognized.page - 1] = recognized.text;
-                }
-                pagesWithoutText = pageTexts.flatMap((pageText, index) => pageText.trim() ? [] : [index + 1]);
-                text = pageTexts.filter((pageText) => pageText.trim()).join("\n\n").trim();
+                const mergedOcr = mergeOcrPageResults(pageTexts, recognizedPages);
+                pageTexts = mergedOcr.pageTexts;
+                ocrPages = mergedOcr.ocrPages;
+                ocrConfidence = mergedOcr.ocrConfidence;
+                pagesWithoutText = mergedOcr.pagesWithoutText;
+                text = mergedOcr.text;
               } catch (ocrError) {
                 errors.push(`${file.name}: local OCR could not process scanned pages. ${ocrError instanceof Error ? ocrError.message : "Try a smaller or clearer PDF."}`);
               } finally {
