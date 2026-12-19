@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, Download, FilePlus2, FileText, FileUp, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle, X } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
-import { getEvidenceSearchTerms, normalizeEvidenceTerm, searchEvidence } from "@/lib/retrieval";
+import { getEvidenceSearchTerms, searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
@@ -17,11 +17,6 @@ const suggested = [
   "Was the sensor inspection completed on 14 October?",
   "Do the records identify who was associated with the alert?"
 ];
-
-function normalizeAuditTerm(value: string): string {
-  if (value.length > 5 && value.endsWith("ing")) return value.slice(0, -3);
-  return normalizeEvidenceTerm(value);
-}
 
 function createEvidenceId(): string {
   const bytes = new Uint8Array(16);
@@ -347,11 +342,11 @@ export default function Home() {
     ? selectedHit.document.pageTexts?.[Math.max(0, Number(selectedHit.location.match(/\d+/)?.[0] ?? 1) - 1)] ?? selectedHit.document.text
     : "";
   const qualityTerms = getEvidenceSearchTerms(result.question);
-  const corpusTerms = new Set((documents.map((doc) => doc.text).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
-  const retrievedTerms = new Set((result.hits.map((hit) => hit.excerpt).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
-  const termsInRetrieved = qualityTerms.filter((term) => retrievedTerms.has(normalizeAuditTerm(term)));
-  const termsNotFound = qualityTerms.filter((term) => !corpusTerms.has(normalizeAuditTerm(term)));
-  const termsOutsideHits = qualityTerms.filter((term) => corpusTerms.has(normalizeAuditTerm(term)) && !retrievedTerms.has(normalizeAuditTerm(term)));
+  const corpusTerms = new Set(documents.flatMap((doc) => getEvidenceSearchTerms(doc.pageTexts?.join(" ") ?? doc.text)));
+  const retrievedTerms = new Set(result.hits.flatMap((hit) => getEvidenceSearchTerms(hit.excerpt)));
+  const termsInRetrieved = qualityTerms.filter((term) => retrievedTerms.has(term));
+  const termsNotFound = qualityTerms.filter((term) => !corpusTerms.has(term));
+  const termsOutsideHits = qualityTerms.filter((term) => corpusTerms.has(term) && !retrievedTerms.has(term));
   const matchedSourceCount = new Set(result.hits.map((hit) => hit.document.id)).size;
   const topLexicalMatch = result.hits[0]?.score ?? 0;
 
