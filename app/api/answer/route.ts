@@ -44,7 +44,7 @@ function validateDocuments(value: unknown): { documents?: EvidenceDocument[]; er
   for (const item of value) {
     if (!isRecord(item)) return { error: "Each evidence document must be an object." };
 
-    const { id, title, kind, date, pages, text, pageTexts, source } = item;
+    const { id, title, kind, date, pages, text, pageTexts, source, contentHash } = item;
     if (
       typeof id !== "string" || !id.trim() || id.length > 120 ||
       typeof title !== "string" || !title.trim() || title.length > 240 ||
@@ -52,7 +52,8 @@ function validateDocuments(value: unknown): { documents?: EvidenceDocument[]; er
       typeof date !== "string" || date.length > 80 ||
       typeof text !== "string" || text.length > MAX_DOCUMENT_TEXT_CHARS ||
       !Number.isInteger(pages) || (pages as number) < 1 || (pages as number) > MAX_DOCUMENT_PAGES ||
-      (source !== "demo" && source !== "upload")
+      (source !== "demo" && source !== "upload") ||
+      (contentHash !== undefined && (typeof contentHash !== "string" || !/^[a-f0-9]{64}$/i.test(contentHash)))
     ) {
       return { error: "An evidence document has invalid or oversized metadata." };
     }
@@ -83,6 +84,7 @@ function validateDocuments(value: unknown): { documents?: EvidenceDocument[]; er
     documents.push({
       id, title, kind, date, pages: pages as number, text,
       ...(pageTexts === undefined ? {} : { pageTexts: pageTexts as string[] }),
+      ...(contentHash === undefined ? {} : { contentHash }),
       source
     });
   }
