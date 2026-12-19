@@ -32,13 +32,14 @@ test("loads the fictional workspace and applies security headers", async ({ page
   expect(response?.headers()["x-frame-options"]).toBe("DENY");
   await expect(page.getByRole("heading", { name: /The truth is in the evidence/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Northbridge Inquiry" })).toBeVisible();
+  await page.getByRole("button", { name: "Show Evidence section" }).click();
   await expect(page.getByText("Evidence files", { exact: true })).toBeVisible();
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible({ timeout: 10_000 });
 });
 
 test("searches the demo corpus and displays source-linked evidence", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Show Analysis section" }).click();
 
   const question = page.getByPlaceholder("Ask a question across all case files...");
   await question.fill("What is documented about the east service entrance alert?");
@@ -51,6 +52,7 @@ test("searches the demo corpus and displays source-linked evidence", async ({ pa
 
 test("uploads a text source and restores it after reload", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Show Evidence section" }).click();
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible({ timeout: 10_000 });
 
   const fileInput = page.locator('input[type="file"][accept=".pdf,.txt,.md,.csv"]');
@@ -71,7 +73,7 @@ test("uploads a text source and restores it after reload", async ({ page }) => {
 
 test("abstains when the fictional record does not support a question", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Show Analysis section" }).click();
 
   await page.getByPlaceholder("Ask a question across all case files...")
     .fill("What was the serial number of the underwater telescope?");
@@ -107,5 +109,5 @@ test("review workspace exposes signals, source register and original context", a
   await expect(page.getByRole("heading", { name: "Evidence review" })).toBeVisible();
   await expect(page.getByText("01 / Automated prompts", { exact: true })).toBeVisible();
   await expect(page.getByText("Explore the evidence register.")).toBeVisible();
-  await expect(page.getByText("Original extracted context")).toBeVisible();
+  await expect(page.getByText("Original extracted context", { exact: true })).toBeVisible();
 });
