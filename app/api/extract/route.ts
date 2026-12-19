@@ -82,15 +82,15 @@ export async function POST(request: Request) {
     }
 
     const text = pageTexts.join("\n\n").trim();
-    const imageOnlyPages = pageTexts.flatMap((pageText, index) => pageText.trim() ? [] : [index + 1]);
+    const pagesWithoutText = pageTexts.flatMap((pageText, index) => pageText.trim() ? [] : [index + 1]);
     if (!text) {
       return NextResponse.json({
         error: "No selectable text was found in this PDF. It may contain scanned page images; OCR is not available yet.",
-        imageOnlyPages
+        pagesWithoutText
       }, { status: 422 });
     }
 
-    return NextResponse.json({ text, pages: pageTexts, imageOnlyPages });
+    return NextResponse.json({ text, pages: pageTexts, pagesWithoutText });
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError || extractionLimitExceeded) {
       return NextResponse.json({ error: "The upload exceeds the current size or extraction limits." }, { status: 413 });
