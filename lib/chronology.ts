@@ -1,4 +1,5 @@
 import type { EvidenceDocument } from "./types";
+import { splitSentences } from "./text-splitting";
 
 export type ChronologyEvent = {
   id: string;
@@ -99,7 +100,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
   for (const doc of documents) {
     const pages = doc.pageTexts?.length ? doc.pageTexts : [doc.text];
     pages.forEach((page, pageIndex) => {
-      const sentences = page.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
+      const sentences = splitSentences(page);
       sentences.forEach((excerpt, sentenceIndex) => {
         const location = doc.pageTexts?.length ? `p. ${pageIndex + 1}` : "text";
         const matches = [...excerpt.matchAll(CLOCK_TIME)].filter((match) => {
@@ -134,7 +135,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
               timeLabel: label,
               sortMinutes: minutes(first, firstMeridiem),
               sortDate: parseSourceDate(eventDate),
-              uncertain: Boolean(second) || /unclear|approximately/i.test(excerpt),
+              uncertain: Boolean(second) || /\b(unclear|approximately|about|around|roughly|circa|estimated|estimate|possibly|maybe|illegible|uncertain)\b/i.test(excerpt),
               title: eventTitle(excerpt),
               excerpt
             });
