@@ -6,6 +6,7 @@ export type ChronologyEvent = {
   sourceTitle: string;
   sourceKind: string;
   sourceDate: string;
+  eventDate: string;
   location: string;
   timeLabel: string;
   sortMinutes: number;
@@ -68,6 +69,17 @@ function parseSourceDate(value: string): number {
     : Number.MAX_SAFE_INTEGER;
 }
 
+function eventDateFromExcerpt(excerpt: string, sourceDate: string): string {
+  const iso = excerpt.match(/\b\d{4}-\d{2}-\d{2}\b/);
+  if (iso) return iso[0];
+  const monthPattern = "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
+  const full = excerpt.match(new RegExp(`\\b\\d{1,2}\\s+(?:${monthPattern})\\s+\\d{4}\\b`, "i"));
+  if (full) return full[0];
+  const short = excerpt.match(new RegExp(`\\b(\\d{1,2})\\s+(${monthPattern})\\b`, "i"));
+  const year = sourceDate.match(/\b\d{4}\b/)?.[0];
+  return short && year ? `${short[1]} ${short[2]} ${year}` : sourceDate;
+}
+
 function minutes(value: string, meridiem?: string): number {
   let [hours, mins] = value.split(":").map(Number);
   if (meridiem) {
@@ -110,16 +122,18 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
             const firstLabel = firstMeridiem ? `${first} ${firstMeridiem}` : first;
             const secondLabel = second ? `${second}${secondMeridiem ? ` ${secondMeridiem}` : ""}` : undefined;
             const label = secondLabel ? `${firstLabel} / ${secondLabel}` : firstLabel;
+            const eventDate = eventDateFromExcerpt(excerpt, doc.date);
             events.push({
               id: `${doc.id}-${pageIndex}-${sentenceIndex}-${timeIndex}`,
               sourceId: doc.id,
               sourceTitle: doc.title,
               sourceKind: doc.kind,
               sourceDate: doc.date,
+              eventDate,
               location,
               timeLabel: label,
               sortMinutes: minutes(first, firstMeridiem),
-              sortDate: parseSourceDate(doc.date),
+              sortDate: parseSourceDate(eventDate),
               uncertain: Boolean(second) || /unclear|approximately/i.test(excerpt),
               title: eventTitle(excerpt),
               excerpt
