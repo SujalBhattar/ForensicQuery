@@ -8,7 +8,7 @@ export function withTimeout<T>(
   timeoutMs: number,
   onTimeout?: () => void | Promise<void>
 ): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const timeout = new Promise<T>((_resolve, reject) => {
     timer = setTimeout(() => {
@@ -22,5 +22,7 @@ export function withTimeout<T>(
     }, timeoutMs);
   });
 
-  return Promise.race([operation, timeout]).finally(() => clearTimeout(timer!));
+  return Promise.race([operation, timeout]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
 }
