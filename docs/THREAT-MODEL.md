@@ -22,7 +22,7 @@ This document records trust boundaries and controls verified or still requiring 
 
 1. **Browser to upload endpoint:** A user-selected file is submitted for text extraction. Treat the file name, MIME type, metadata, and file contents as untrusted.
 2. **Browser-held evidence to answer endpoint:** The current application keeps uploaded evidence in browser memory and sends it to the answer endpoint when the user submits a question. Treat both the question and all document text as untrusted input.
-3. **Server to optional Gemini API:** When `GEMINI_API_KEY` is configured, retrieved evidence excerpts are sent to Google's Gemini API for synthesis. The API key must remain server-side. Do not enable this path for confidential or personally identifying material.
+3. **Server to optional Gemini API:** When `GEMINI_API_KEY` is configured, retrieved evidence excerpts are sent to Google's Gemini API for synthesis. The API key remains server-side and is sent in the `x-goog-api-key` request header rather than the URL. Do not enable this path for confidential or personally identifying material.
 4. **Answer to user:** Retrieved excerpts and generated answer text are displayed as separate evidence and interpretation layers. A citation reference establishes where a passage came from; it does not by itself prove that every sentence in generated prose is entailed by that passage.
 
 ## Controls implemented in the API
@@ -30,7 +30,7 @@ This document records trust boundaries and controls verified or still requiring 
 - The answer endpoint enforces a streamed 8 MiB request-body ceiling before JSON parsing. It validates document shape, unique IDs, page metadata, per-document text, aggregate text, and document count before retrieval.
 - The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, page count, and extracted-text limits.
 - PDF extraction is capped at 250 pages and 1.5 million extracted characters, with a 500,000-character per-page ceiling.
-- Gemini model names are restricted to a conservative identifier character set before being placed in the request URL.
+- Gemini model names are restricted to a conservative identifier character set before being placed in the request URL; the API key is transmitted separately in the `x-goog-api-key` header.
 - Gemini claims are accepted only when they reference evidence IDs supplied to that model call. Each accepted claim is returned with the exact source ID, location, and excerpt used for human inspection. This validates reference membership, not semantic entailment.
 
 ## Threats and remaining controls
