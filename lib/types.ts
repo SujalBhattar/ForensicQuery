@@ -7,6 +7,8 @@ export type EvidenceDocument = {
   text: string;
   pageTexts?: string[];
   pagesWithoutText?: number[];
+  ocrPages?: number[];
+  ocrConfidence?: Record<string, number>;
   source: "demo" | "upload";
 };
 
