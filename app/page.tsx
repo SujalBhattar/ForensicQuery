@@ -29,6 +29,7 @@ export default function Home() {
   const [selectedGraphDoc, setSelectedGraphDoc] = useState<string>("EV-001");
   const [selectedChronologyEvent, setSelectedChronologyEvent] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const sourceContextRef = useRef<HTMLDivElement>(null);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
   const reviewSignals = detectEvidenceReviewSignals(documents);
   const chronology = buildCaseChronology(documents);
@@ -298,7 +299,7 @@ export default function Home() {
                     <p className="mt-3 text-sm leading-6 text-[#41433d]">“{hit.excerpt}”</p>
                     <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-[#8b887d]">Lexical relevance · {(hit.score * 100).toFixed(0)}%</span><span className="flex items-center gap-1 text-[10px] font-bold text-[#783d37]">Inspect source <ArrowUpRight size={12}/></span></div>
                   </button>)}</div>
-                  {selectedHit && <div className="mt-4 border border-[#d9d7ce] bg-[#f8f7f2] p-4"><div className="eyebrow text-[#783d37]">Original source context</div><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><div className="text-xs font-bold">{selectedHit.document.title}</div><div className="text-[10px] text-[#8b887d]">{selectedHit.location} · {selectedHit.document.kind}</div></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#55574f]">{selectedSourceText}</p><div className="mt-3 border-t border-[#e3e1d8] pt-2 text-[10px] text-[#8b887d]">Original extracted text · Compare this context with the cited excerpt above.</div></div>}
+                  {selectedHit && <div ref={sourceContextRef} tabIndex={-1} className="mt-4 scroll-mt-6 border border-[#d9d7ce] bg-[#f8f7f2] p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#783d37]"><div className="eyebrow text-[#783d37]">Original source context</div><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><div className="text-xs font-bold">{selectedHit.document.title}</div><div className="text-[10px] text-[#8b887d]">{selectedHit.location} · {selectedHit.document.kind}</div></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#55574f]">{selectedSourceText}</p><div className="mt-3 border-t border-[#e3e1d8] pt-2 text-[10px] text-[#8b887d]">Original extracted text · Compare this context with the cited excerpt above.</div></div>}
                   {result.hits.length >= 2 && <section className="mt-8 border border-[#c9c6ba] bg-[#eeece4] p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div><div className="eyebrow text-[#783d37]">Side-by-side source review</div><h3 className="serif mt-2 text-2xl">Compare retrieved passages.</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#77786f]">Place two retrieved records beside each other. Compare wording and context yourself; similarity or difference is not a finding of fact.</p></div>
@@ -314,7 +315,7 @@ export default function Home() {
                           </select>
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e1d8] pb-3"><span className="text-xs font-bold text-[#783d37]">{hit.document.id}</span><span className="text-[10px] text-[#8b887d]">{hit.location} · {hit.document.kind}</span></div>
                           <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[#41433d]">“{hit.excerpt}”</p>
-                          <div className="mt-4 border-t border-[#e3e1d8] pt-3"><div className="eyebrow text-[#8b887d]">Source record</div><div className="mt-1 text-xs font-semibold">{hit.document.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{hit.document.date} · Retrieved passage · {(hit.score * 100).toFixed(0)}% lexical relevance</div><button onClick={() => setActiveHit(choice.value)} className="mt-3 text-[10px] font-bold text-[#783d37] underline underline-offset-4 hover:text-[#5f302c]">Open in source context ↓</button></div>
+                          <div className="mt-4 border-t border-[#e3e1d8] pt-3"><div className="eyebrow text-[#8b887d]">Source record</div><div className="mt-1 text-xs font-semibold">{hit.document.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{hit.document.date} · Retrieved passage · {(hit.score * 100).toFixed(0)}% lexical relevance</div><button onClick={() => { setActiveHit(choice.value); sourceContextRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); sourceContextRef.current?.focus({ preventScroll: true }); }} className="mt-3 text-[10px] font-bold text-[#783d37] underline underline-offset-4 hover:text-[#5f302c]">Open in source context ↓</button></div>
                         </article>;
                       })}
                     </div>
