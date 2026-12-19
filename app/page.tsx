@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
-import { normalizeEvidenceTerm, searchEvidence } from "@/lib/retrieval";
+import { getEvidenceSearchTerms, normalizeEvidenceTerm, searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
@@ -173,8 +173,7 @@ export default function Home() {
   const selectedSourceText = selectedHit
     ? selectedHit.document.pageTexts?.[Math.max(0, Number(selectedHit.location.match(/\d+/)?.[0] ?? 1) - 1)] ?? selectedHit.document.text
     : "";
-  const qualityTerms = [...new Set((result.question.toLowerCase().match(/[a-z0-9]+/g) ?? [])
-    .filter((term) => term.length > 2 && !["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","show","tell","please","according","record","records","document","documents","documented","documenting","evidence","case","file","files"].includes(term)))];
+  const qualityTerms = getEvidenceSearchTerms(result.question);
   const corpusTerms = new Set((documents.map((doc) => doc.text).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
   const retrievedTerms = new Set((result.hits.map((hit) => hit.excerpt).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
   const termsInRetrieved = qualityTerms.filter((term) => retrievedTerms.has(normalizeAuditTerm(term)));
