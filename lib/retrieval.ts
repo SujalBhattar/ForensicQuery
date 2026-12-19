@@ -60,19 +60,34 @@ export function searchEvidence(question: string, documents: EvidenceDocument[]):
   const passages = collectPassages(documents);
   if (!passages.length) return { question, hits: [], status: "insufficient" };
 
-  const documentFrequency = new Map<string, number>();
-  for (const term of queryTerms) {
-    documentFrequency.set(term, passages.filter((passage) => passage.tokens.includes(term)).length);
+  const queryTermSet = new Set(queryTerms);
+  const documentFrequency = new Map<string, number>(queryTerms.map((term) => [term, 0]));
+
+  // Count each query term once per passage in a single pass. The previous
+  // query-term-by-passage filter repeatedly scanned every passage token list,
+  // making worst-case work grow sharply for large, user-supplied workspaces.
+  const passageTerms = passages.map((passage) => new Set(passage.tokens));
+  for (const uniqueTerms of passageTerms) {
+    for (const term of uniqueTerms) {
+      if (queryTermSet.has(term)) {
+        documentFrequency.set(term, (documentFrequency.get(term) ?? 0) + 1);
+      }
+    }
   }
 
-  const ranked: EvidenceHit[] = passages.map((passage) => {
-    const uniqueTerms = new Set(passage.tokens);
-    const matched = queryTerms.filter((term) => uniqueTerms.has(term));
+  const weightedTerms = queryTerms.map((term) => {
+    const frequency = documentFrequency.get(term) ?? 0;
+    return {
+      term,
+      weight: Math.log(1 + (passages.length - frequency + 0.5) / (frequency + 0.5))
+    };
+  });
+  const weightedTotal = weightedTerms.reduce((sum, item) => sum + item.weight, 0);
+
+  const ranked: EvidenceHit[] = passages.map((passage, index) => {
+    const uniqueTerms = passageTerms[index];
+    const matched = [...uniqueTerms].filter((term) => queryTermSet.has(term));
     const coverage = matched.length / queryTerms.length;
-    const weightedTotal = queryTerms.reduce((sum, term) => {
-      const frequency = documentFrequency.get(term) ?? 0;
-      return sum + Math.log(1 + (passages.length - frequency + 0.5) / (frequency + 0.5));
-    }, 0);
     const weightedMatched = matched.reduce((sum, term) => {
       const frequency = documentFrequency.get(term) ?? 0;
       return sum + Math.log(1 + (passages.length - frequency + 0.5) / (frequency + 0.5));
