@@ -27,6 +27,9 @@ describe("answer API external synthesis consent", () => {
 
     expect(response.status).toBe(200);
     expect(payload.provider).toBe("extractive");
+    expect(payload.hits[0].document.text).toBeUndefined();
+    expect(payload.hits[0].document.pageTexts).toBeUndefined();
+    expect(payload.hits[0].document.title).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -65,6 +68,34 @@ describe("answer API external synthesis consent", () => {
     const sentBody = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
     expect(sentBody.contents[0].parts[0].text).toContain("Was the sensor inspection completed on 14 October?");
     expect(sentBody.generationConfig.maxOutputTokens).toBe(2048);
+  });
+
+  it("rejects Gemini claims that have no lexical anchor in their cited excerpts", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{ text: JSON.stringify({ claims: [{ text: "A completely unrelated spacecraft landed yesterday.", refs: ["E1"] }] }) }]
+          }
+        }]
+      }), { status: 200, headers: { "content-type": "application/json" } })
+    );
+
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        question: "Was the sensor inspection completed on 14 October?",
+        allowExternalSynthesis: true,
+        documents: demoDocuments
+      })
+    });
+    const response = await POST(request);
+    const payload = await response.json();
+    expect(response.status).toBe(200);
+    expect(payload.provider).toBe("extractive-fallback");
+    expect(payload.answer).not.toContain("spacecraft");
   });
 
   it("rejects non-JSON request content types", async () => {
