@@ -502,7 +502,7 @@ export default function Home() {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] leading-5 text-[#68665e]"><span>{chronology.events.length} timed entries · {chronology.approximate.length} approximate mentions · {documents.length} indexed sources</span><span>Chronology follows source dates and recorded times, not inferred event causation.</span></div>
           </section>
 
-          {reviewSignals.length > 0 && <section className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
+          {(reviewSignals.length > 0 || evidenceReview.analysisTruncated) && <section className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-[#8b642f]"><AlertTriangle size={16}/><span className="eyebrow">Evidence review / needs attention</span></div>
               <span className="text-[10px] uppercase tracking-[.12em] text-[#8b642f]">{reviewSignals.length} review signal{reviewSignals.length === 1 ? "" : "s"}</span>
