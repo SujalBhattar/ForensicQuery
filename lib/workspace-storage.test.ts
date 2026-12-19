@@ -132,6 +132,18 @@ describe("local workspace storage", () => {
     await expect(loadWorkspace()).resolves.toEqual(withOcr);
   });
 
+
+  it("persists valid source-file SHA-256 fingerprints", async () => {
+    const fingerprinted = [{ ...demoDocuments[0], contentHash: "a".repeat(64) }];
+    await saveWorkspace(fingerprinted);
+    await expect(loadWorkspace()).resolves.toEqual(fingerprinted);
+  });
+
+  it("rejects malformed source-file fingerprints", async () => {
+    await expect(saveWorkspace([{ ...demoDocuments[0], contentHash: "not-a-hash" }]))
+      .rejects.toThrow("invalid or exceeds current limits");
+  });
+
   it("rejects invalid OCR page and confidence metadata", async () => {
     await expect(saveWorkspace([{ ...demoDocuments[0], ocrPages: [0] }]))
       .rejects.toThrow("invalid or exceeds current limits");
