@@ -8,6 +8,7 @@ const username = process.env.APP_ACCESS_USER || "";
 const password = process.env.APP_ACCESS_PASSWORD || "";
 const maxCredentialLength = 256;
 const authFailures = new Map();
+const apiRequestWindows = new Map();
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
 const MAX_AUTH_FAILURES = 10;
 
@@ -76,6 +77,37 @@ async function main() {
       return;
     }
     authFailures.delete(clientIp);
+
+    const requestPath = new URL(request.url, "http://localhost").pathname;
+    const rateRule = requestPath === "/api/extract"
+      ? { limit: 10, windowMs: 60_000 }
+      : requestPath === "/api/answer"
+        ? { limit: 30, windowMs: 60_000 }
+        : null;
+    if (rateRule) {
+      const rateKey = `${clientIp}:${requestPath}`;
+      let window = apiRequestWindows.get(rateKey);
+      if (!window || now - window.startedAt >= rateRule.windowMs) {
+        window = { startedAt: now, count: 0 };
+      }
+      if (window.count >= rateRule.limit) {
+        response.writeHead(429, {
+          "Retry-After": String(Math.ceil((rateRule.windowMs - (now - window.startedAt)) / 1000)),
+          "Content-Type": "text/plain; charset=utf-8"
+        });
+        response.end("Too many requests. Please retry shortly.");
+        return;
+      }
+      window.count += 1;
+      apiRequestWindows.set(rateKey, window);
+      if (apiRequestWindows.size > 1000) {
+        for (const [key, entry] of apiRequestWindows) {
+          if (now - entry.startedAt >= 60_000) apiRequestWindows.delete(key);
+        }
+        if (apiRequestWindows.size > 1000) apiRequestWindows.delete(apiRequestWindows.keys().next().value);
+      }
+    }
+
     void handle(request, response).catch((error) => {
       console.error("Request handling failed", error);
       if (!response.headersSent) response.writeHead(500);
