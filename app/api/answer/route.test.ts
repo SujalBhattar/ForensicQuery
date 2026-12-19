@@ -3,11 +3,40 @@ import { POST } from "./route";
 import { demoDocuments } from "@/lib/demo-data";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
 describe("answer API external synthesis consent", () => {
+  it("releases answer concurrency slots after stalled request bodies time out", async () => {
+    vi.useFakeTimers();
+    const makeStalledRequest = () => {
+      const stream = new ReadableStream<Uint8Array>({ pull() { /* Stalled client. */ } });
+      return new Request("http://localhost/api/answer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: stream,
+        duplex: "half"
+      } as RequestInit & { duplex: "half" });
+    };
+    const pending = Array.from({ length: 4 }, () => POST(makeStalledRequest()));
+    const busy = await POST(new Request("http://localhost/api/answer", {
+      method: "POST", headers: { "content-type": "application/json" }, body: "{}"
+    }));
+    expect(busy.status).toBe(503);
+
+    await vi.advanceTimersByTimeAsync(20_001);
+    const timedOut = await Promise.all(pending);
+    expect(timedOut.every((response) => response.status === 408)).toBe(true);
+
+    const recovered = await POST(new Request("http://localhost/api/answer", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ question: "What happened?", documents: [] })
+    }));
+    expect(recovered.status).toBe(200);
+  });
+
   it("does not call Gemini when external synthesis is not explicitly enabled", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     const fetchSpy = vi.spyOn(globalThis, "fetch");
