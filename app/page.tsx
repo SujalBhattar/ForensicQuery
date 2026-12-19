@@ -30,6 +30,8 @@ export default function Home() {
   const [compareLeft, setCompareLeft] = useState(0);
   const [compareRight, setCompareRight] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState("");
   const [answer, setAnswer] = useState("");
   const [claims, setClaims] = useState<Array<{ text: string; sourceIds: string[] }>>([]);
   const [provider, setProvider] = useState("extractive");
@@ -45,41 +47,98 @@ export default function Home() {
   const selectedTimelineEvent = chronology.events.find((event) => event.id === selectedChronologyEvent);
 
   async function handleFiles(files: FileList | null) {
-    if (!files) return;
+    if (!files || uploading) return;
+    const selectedFiles = Array.from(files);
     const additions: EvidenceDocument[] = [];
-    for (const file of Array.from(files)) {
-      let text = "";
-      let pageTexts: string[] | undefined;
-      if (/\.pdf$/i.test(file.name)) {
-        const body = new FormData();
-        body.append("file", file);
-        const response = await fetch("/api/extract", { method: "POST", body });
-        if (!response.ok) continue;
-        const extracted = (await response.json()) as { text?: string; pages?: string[] };
-        text = extracted.text ?? "";
-        pageTexts = extracted.pages;
-      } else if (/\.(txt|md|csv)$/i.test(file.name)) {
-        text = await file.text();
-      } else {
-        continue;
-      }
-      if (!text.trim()) continue;
-      additions.push({
-        id: `UP-${Date.now()}-${additions.length}`,
-        title: file.name,
-        kind: file.name.split(".").pop()?.toUpperCase() ?? "Document",
-        date: new Date(file.lastModified).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
-        pages: pageTexts?.length ?? 1,
-        text,
-        pageTexts,
-        source: "upload"
-      });
+    const errors: string[] = [];
+    let acceptedChars = documents.reduce(
+      (sum, doc) => sum + (doc.pageTexts?.length ? doc.pageTexts.reduce((pageSum, page) => pageSum + page.length, 0) : doc.text.length),
+      0
+    );
+
+    if (documents.length + selectedFiles.length > 60) {
+      setUploadMessage("A workspace can contain at most 60 evidence files. Remove files or select fewer.");
+      return;
     }
-    if (additions.length) {
-      const nextDocuments = [...documents, ...additions];
-      setDocuments(nextDocuments);
-      setQuestion("Summarise the newly uploaded evidence");
-      void ask("Summarise the newly uploaded evidence", nextDocuments);
+
+    setUploading(true);
+    setUploadMessage("Preparing evidence files…");
+    try {
+      for (const file of selectedFiles) {
+        try {
+          let text = "";
+          let pageTexts: string[] | undefined;
+          if (/\.pdf$/i.test(file.name)) {
+            if (file.size > 12 * 1024 * 1024) {
+              errors.push(`${file.name}: PDF exceeds the 12 MB limit.`);
+              continue;
+            }
+            const body = new FormData();
+            body.append("file", file);
+            const response = await fetch("/api/extract", { method: "POST", body });
+            const extracted = await response.json().catch(() => ({})) as { text?: string; pages?: string[]; error?: string };
+            if (!response.ok) {
+              errors.push(`${file.name}: ${extracted.error || "PDF extraction failed."}`);
+              continue;
+            }
+            text = extracted.text ?? "";
+            pageTexts = extracted.pages;
+          } else if (/\.(txt|md|csv)$/i.test(file.name)) {
+            if (file.size > 2 * 1024 * 1024) {
+              errors.push(`${file.name}: text files must be 2 MB or smaller.`);
+              continue;
+            }
+            text = await file.text();
+          } else {
+            errors.push(`${file.name}: unsupported file type.`);
+            continue;
+          }
+
+          const effectiveChars = pageTexts?.length
+            ? pageTexts.reduce((sum, page) => sum + page.length, 0)
+            : text.length;
+          if (!text.trim()) {
+            errors.push(`${file.name}: no readable text was found.`);
+            continue;
+          }
+          if (effectiveChars > 500_000) {
+            errors.push(`${file.name}: extracted text exceeds the 500,000-character per-file limit.`);
+            continue;
+          }
+          if (acceptedChars + effectiveChars > 1_500_000) {
+            errors.push(`${file.name}: adding this file would exceed the workspace text limit.`);
+            continue;
+          }
+
+          acceptedChars += effectiveChars;
+          additions.push({
+            id: `UP-${crypto.randomUUID()}`,
+            title: file.name,
+            kind: file.name.split(".").pop()?.toUpperCase() ?? "Document",
+            date: new Date(file.lastModified).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+            pages: pageTexts?.length ?? 1,
+            text,
+            pageTexts,
+            source: "upload"
+          });
+        } catch {
+          errors.push(`${file.name}: the file could not be read. Try exporting it again.`);
+        }
+      }
+
+      if (additions.length) {
+        const nextDocuments = [...documents, ...additions];
+        setDocuments(nextDocuments);
+        setQuestion("Summarise the newly uploaded evidence");
+        setUploadMessage(errors.length
+          ? `Added ${additions.length} file(s). ${errors.length} file(s) could not be added: ${errors.join(" ")}`
+          : `Added ${additions.length} file(s) successfully.`);
+        void ask("Summarise the newly uploaded evidence", nextDocuments);
+      } else {
+        setUploadMessage(errors.length ? errors.join(" ") : "No supported files were selected.");
+      }
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -94,7 +153,7 @@ export default function Home() {
       const response = await fetch("/api/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: cleanQuestion, documents: sourceDocuments })
+        body: JSON.stringify({ question: cleanQuestion, documents: sourceDocuments.map((doc) => doc.pageTexts?.length ? { ...doc, text: "" } : doc) })
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Unable to search evidence.");
@@ -150,8 +209,10 @@ export default function Home() {
             {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start gap-2.5 px-2 py-2.5 hover:bg-[#f2f0e9]"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div></div></div>)}
           </div>
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
-          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple accept=".pdf,.txt,.md,.csv" onChange={(event) => void handleFiles(event.target.files)}/></label>
-          <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF, text, Markdown and CSV files. Extracted text stays in this browser session.</p>
+          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
+          <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF up to 12 MB; text, Markdown and CSV up to 2 MB each. Maximum 60 files and 1.5 million extracted characters per workspace.</p>
+          {uploading && <p role="status" aria-live="polite" className="mt-2 text-[10px] font-semibold text-[#783d37]">Reading selected evidence…</p>}
+          {uploadMessage && <p role="status" aria-live="polite" className="mt-2 break-words text-[10px] leading-5 text-[#8b642f]">{uploadMessage}</p>}
           <div className="mt-8 border-t border-[#d2d0c7] pt-5">
             <div className="eyebrow text-[#8b887d]">Case overview</div>
             <div className="mt-4 grid grid-cols-2 gap-2">
