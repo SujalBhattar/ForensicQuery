@@ -113,7 +113,7 @@ export default function Home() {
   const visibleDocs = showAll ? documents : documents.slice(0, 4);
   const selectedHit = result.hits[activeHit];
   const selectedSourceText = selectedHit
-    ? selectedHit.document.pageTexts?.[Math.max(0, Number(selectedHit.location.match(/\\d+/)?.[0] ?? 1) - 1)] ?? selectedHit.document.text
+    ? selectedHit.document.pageTexts?.[Math.max(0, Number(selectedHit.location.match(/\d+/)?.[0] ?? 1) - 1)] ?? selectedHit.document.text
     : "";
   const qualityTerms = [...new Set((result.question.toLowerCase().match(/[a-z0-9]+/g) ?? [])
     .filter((term) => term.length > 2 && !["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","show","tell","please","according","record","records","document","documents","documented","documenting","evidence","case","file","files"].includes(term)))];
