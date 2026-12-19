@@ -19,7 +19,8 @@ const SILENT_E_TERMS = new Set([
 export function normalizeEvidenceTerm(input: string): string {
   let word = input.toLowerCase();
   if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
-  if (/(?:ches|shes|xes|zes|sses|ses)$/.test(word)) word = word.slice(0, -2);
+  if (word.endsWith("statuses") || word.endsWith("buses")) word = word.slice(0, -2);
+  else if (/(?:ches|shes|xes|zes|sses)$/.test(word)) word = word.slice(0, -2);
   else if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) word = word.slice(0, -1);
 
   // Only normalize known silent-e verb forms. A blanket "-te" rule incorrectly
