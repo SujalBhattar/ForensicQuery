@@ -67,10 +67,12 @@ async function main() {
       return;
     }
     if (!authorized(request)) {
+      authFailures.consume(clientIp);
       response.writeHead(401, { "WWW-Authenticate": 'Basic realm="ForensicQuery", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
       response.end("Authentication required.");
       return;
     }
+    authFailures.reset(clientIp);
 
     const requestPath = new URL(request.url, "http://localhost").pathname;
     const limiter = apiRequestWindows[requestPath];
