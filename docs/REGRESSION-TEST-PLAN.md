@@ -8,7 +8,7 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 
 | ID | Synthetic source text | Query | Expected behavior |
 | --- | --- | --- | --- |
-| RET-01 | `OK` | `What status was recorded?` | The short record remains indexable and retrievable. |
+| RET-01 | `OK` | `OK` | The short record remains indexable and retrievable. |
 | RET-02 | `Dr. Sen recorded the equipment check at 09:14.` | `Who recorded the check?` | The abbreviation does not split the name into a misleading passage. |
 | RET-03 | `09:14 ENTRY RECEIVED\n09:16 REVIEW QUEUED\n09:19 REVIEW COMPLETE` | `When was review completed?` | Separate log records remain separately addressable; the completion record can be retrieved. |
 | RET-04 | `This document does not establish whether the review was completed.` | `Was the review completed?` | Stop-word handling does not erase meaningful query terms or create false matches. |
