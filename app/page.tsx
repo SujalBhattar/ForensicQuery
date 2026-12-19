@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
-import { searchEvidence } from "@/lib/retrieval";\nimport { detectEvidenceReviewSignals } from "@/lib/evidence-review";
+import { searchEvidence } from "@/lib/retrieval";
+import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
 
 const suggested = [
