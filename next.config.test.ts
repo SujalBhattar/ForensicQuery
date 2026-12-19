@@ -11,6 +11,8 @@ describe("application security headers", () => {
 
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("x-frame-options")).toBe("DENY");
+    expect(headers.get("content-security-policy")).toContain("object-src 'none'");
+    expect(headers.get("content-security-policy")).toContain("worker-src 'self' blob: https://cdn.jsdelivr.net");
     expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(headers.get("permissions-policy")).toBe("camera=(), microphone=(), geolocation=()");
   });
