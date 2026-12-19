@@ -202,7 +202,7 @@ export default function Home() {
     setActiveHit(0);
     setSelectedGraphDoc("EV-001");
     setSelectedChronologyEvent(null);
-    setUploadMessage("Fictional demo workspace restored. Saving locally…");
+    setUploadMessage(storageReady ? "Fictional demo workspace restored. Saving locally…" : "Fictional demo workspace restored for this session; local storage is unavailable.");
   }
 
   function exportWorkspaceBackup() {
@@ -239,7 +239,7 @@ export default function Home() {
       setClaims([]);
       setProvider("extractive");
       setActiveHit(0);
-      setUploadMessage(`Restored ${restored.length} evidence file(s). Saving locally…`);
+      setUploadMessage(storageReady ? `Restored ${restored.length} evidence file(s). Saving locally…` : `Restored ${restored.length} evidence file(s) for this session; local storage is unavailable.`);
     } catch (error) {
       setUploadMessage(error instanceof Error ? error.message : "The workspace backup could not be imported.");
     }
