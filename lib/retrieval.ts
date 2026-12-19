@@ -19,8 +19,10 @@ export function searchEvidence(question: string, documents: EvidenceDocument[]):
 
   const hits: EvidenceHit[] = [];
   for (const document of documents) {
-    const passages = splitPassages(document.text);
-    passages.forEach((excerpt, index) => {
+    const sourcePages = document.pageTexts?.length ? document.pageTexts : [document.text];
+    sourcePages.forEach((sourceText, pageIndex) => {
+      const passages = splitPassages(sourceText);
+      passages.forEach((excerpt, index) => {
       const passageTerms = terms(excerpt);
       const unique = new Set(passageTerms);
       const matched = queryTerms.filter((term) => unique.has(term));
@@ -33,9 +35,10 @@ export function searchEvidence(question: string, documents: EvidenceDocument[]):
           document,
           excerpt,
           score: Math.min(score, 1),
-          page: Math.min(document.pages, Math.max(1, index + 1))
+          location: document.pageTexts?.length ? `p. ${pageIndex + 1}` : `text excerpt ${index + 1}`
         });
       }
+      });
     });
   }
 

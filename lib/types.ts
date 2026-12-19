@@ -5,6 +5,7 @@ export type EvidenceDocument = {
   date: string;
   pages: number;
   text: string;
+  pageTexts?: string[];
   source: "demo" | "upload";
 };
 
@@ -12,7 +13,7 @@ export type EvidenceHit = {
   document: EvidenceDocument;
   excerpt: string;
   score: number;
-  page: number;
+  location: string;
 };
 
 export type QueryResult = {

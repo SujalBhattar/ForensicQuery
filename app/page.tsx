@@ -27,13 +27,15 @@ export default function Home() {
     const additions: EvidenceDocument[] = [];
     for (const file of Array.from(files)) {
       let text = "";
+      let pageTexts: string[] | undefined;
       if (/\.pdf$/i.test(file.name)) {
         const body = new FormData();
         body.append("file", file);
         const response = await fetch("/api/extract", { method: "POST", body });
         if (!response.ok) continue;
-        const extracted = (await response.json()) as { text?: string };
+        const extracted = (await response.json()) as { text?: string; pages?: string[] };
         text = extracted.text ?? "";
+        pageTexts = extracted.pages;
       } else if (/\.(txt|md|csv)$/i.test(file.name)) {
         text = await file.text();
       } else {
@@ -45,8 +47,9 @@ export default function Home() {
         title: file.name,
         kind: file.name.split(".").pop()?.toUpperCase() ?? "Document",
         date: new Date(file.lastModified).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
-        pages: Math.max(1, Math.ceil(text.length / 2400)),
+        pages: pageTexts?.length ?? 1,
         text,
+        pageTexts,
         source: "upload"
       });
     }
@@ -128,7 +131,7 @@ export default function Home() {
                   <p className="serif mt-3 text-2xl leading-snug">The records contain {result.hits.length} relevant passage{result.hits.length === 1 ? "" : "s"} for this question.</p>
                   <p className="mt-3 max-w-2xl text-xs leading-5 text-[#77786f]">The excerpts below are the source material retrieved by the search. Review the original context before drawing conclusions. A retrieval match is not proof that a claim is true.</p>
                   <div className="mt-6 space-y-3">{result.hits.map((hit, index) => <button key={hit.document.id + index} onClick={() => setActiveHit(index)} className={`block w-full border p-4 text-left transition ${activeHit === index ? "border-[#783d37] bg-[#f8f7f2]" : "border-[#d9d7ce] bg-transparent hover:bg-[#eeece4]"}`}>
-                    <div className="flex items-center justify-between gap-3"><span className="eyebrow text-[#783d37]">Source {String(index + 1).padStart(2,"0")} / {hit.document.id}</span><span className="text-[10px] text-[#8b887d]">{hit.document.title} · p.{hit.page}</span></div>
+                    <div className="flex items-center justify-between gap-3"><span className="eyebrow text-[#783d37]">Source {String(index + 1).padStart(2,"0")} / {hit.document.id}</span><span className="text-[10px] text-[#8b887d]">{hit.document.title} · {hit.location}</span></div>
                     <p className="mt-3 text-sm leading-6 text-[#41433d]">“{hit.excerpt}”</p>
                     <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-[#8b887d]">Lexical relevance · {(hit.score * 100).toFixed(0)}%</span><span className="flex items-center gap-1 text-[10px] font-bold text-[#783d37]">Inspect source <ArrowUpRight size={12}/></span></div>
                   </button>)}</div>
