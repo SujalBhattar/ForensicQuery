@@ -13,6 +13,7 @@ type Passage = EvidenceReviewSignal["sources"][number] & { text: string; tokens:
 
 const STOP = new Set(["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","reported","show","tell","please","according","record","records","document","documents","evidence","case","file","files","on","in","do","is","it","at","to","of","by","as","or","be","not","no","a","an","their","they","there","had","has"]);
 const EVENT_WORDS = new Set(["alert","alarm","inspection","sensor","visit","maintenance","panel","entrance","corridor"]);
+const DIRECTION_WORDS = new Set(["east","west","north","south","northeast","northwest","southeast","southwest"]);
 const TIME = /\b(?:at\s+)?(\d{1,2}:\d{2})(?:\s*(?:or|\/)\s*(\d{1,2}:\d{2}))?/i;
 
 function words(text: string): Set<string> {
@@ -102,7 +103,11 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
       }
     }
 
-    const sameSubject = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
+    const sharedSubjectTerms = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
+    const aDirections = [...a.tokens].filter((token) => DIRECTION_WORDS.has(token));
+    const bDirections = [...b.tokens].filter((token) => DIRECTION_WORDS.has(token));
+    const directionCompatible = aDirections.length === 0 || bDirections.length === 0 || aDirections.some((direction) => bDirections.includes(direction));
+    const sameSubject = sharedSubjectTerms && directionCompatible;
     const aPending = /\b(pending|scheduled|awaiting)\b/.test(a.text);
     const bPending = /\b(pending|scheduled|awaiting)\b/.test(b.text);
     const completionPattern = /\b(completed|complete|finished|signed off)\b/;
