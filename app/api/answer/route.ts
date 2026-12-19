@@ -166,7 +166,7 @@ async function synthesize(question: string, hits: EvidenceHit[], allowExternalSy
       const excerptTerms = new Set(supportingEvidence.flatMap((item) => getEvidenceSearchTerms(item.excerpt)));
       const overlapCount = claimTerms.filter((term) => excerptTerms.has(term)).length;
       const requiredOverlap = claimTerms.length <= 3 ? 1 : 2;
-      if (claimTerms.length && overlapCount < requiredOverlap) return [];
+      if (!claimTerms.length || overlapCount < requiredOverlap) return [];
       return [{
         text,
         sourceIds: [...new Set(supportingEvidence.map((item) => item.sourceId))],
