@@ -4,7 +4,7 @@ const STOP_WORDS = new Set([
   "the", "and", "for", "that", "with", "from", "this", "was", "were", "are",
   "what", "when", "where", "who", "does", "did", "about", "into", "have",
   "has", "been", "reported", "show", "tell", "please", "according", "record",
-  "records", "document", "documents", "evidence", "case", "file", "files",
+  "records", "document", "documents", "evidence", "file", "files",
   "on", "in", "do", "is", "it", "at", "to", "of", "by", "as", "or", "be"
 ]);
 
