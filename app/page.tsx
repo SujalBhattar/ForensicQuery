@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
-import { searchEvidence } from "@/lib/retrieval";
+import { searchEvidence } from "@/lib/retrieval";\nimport { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
 
 const suggested = [
@@ -23,7 +23,7 @@ export default function Home() {
   const [result, setResult] = useState<QueryResult>(() => searchEvidence(suggested[0], demoDocuments));
   const [showAll, setShowAll] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const uploadCount = documents.filter((doc) => doc.source === "upload").length;
+  const uploadCount = documents.filter((doc) => doc.source === "upload").length;\n  const reviewSignals = detectEvidenceReviewSignals(documents);
 
   async function handleFiles(files: FileList | null) {
     if (!files) return;
@@ -182,6 +182,28 @@ export default function Home() {
             <p className="text-[10px] leading-5 text-[#8b887d]">Chronology reflects what the fictional source documents record. It does not establish that separate entries describe the same event or that one event caused another.</p>
           </section>
 
+          {reviewSignals.length > 0 && <section className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-[#8b642f]"><AlertTriangle size={16}/><span className="eyebrow">Evidence review / needs attention</span></div>
+              <span className="text-[10px] uppercase tracking-[.12em] text-[#8b642f]">{reviewSignals.length} review signal{reviewSignals.length === 1 ? "" : "s"}</span>
+            </div>
+            <h2 className="serif mt-2 text-2xl">Details that may not line up.</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#777064]">These are automated review prompts, not confirmed contradictions. Compare the original records before drawing conclusions.</p>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              {reviewSignals.map((signal) => <article key={signal.id} className="border border-[#dfd2bb] bg-[#faf7f0] p-4">
+                <div className="flex items-center justify-between gap-2"><span className="eyebrow text-[#8b642f]">{signal.kind === "time-variance" ? "Time variance" : "Status conflict"}</span><span className="text-[9px] font-bold uppercase tracking-wider text-[#8b642f]">Review</span></div>
+                <h3 className="serif mt-2 text-xl">{signal.title}</h3>
+                <p className="mt-2 text-xs leading-5 text-[#6f6a60]">{signal.explanation}</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {signal.sources.map((source) => <div key={source.id + source.excerpt} className="border-l-2 border-[#b47b36] pl-3">
+                    <div className="text-[10px] font-bold text-[#783d37]">{source.id} · {source.location}</div>
+                    <p className="mt-1 text-[11px] leading-5 text-[#55574f]">{source.excerpt}</p>
+                    <div className="mt-1 text-[10px] text-[#8b887d]">{source.title}</div>
+                  </div>)}
+                </div>
+              </article>)}
+            </div>
+          </section>}
           <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
             <div>
               <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Interrogate the record</div><div className="text-[10px] text-[#8b887d]">NATURAL LANGUAGE SEARCH</div></div>
