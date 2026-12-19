@@ -47,7 +47,7 @@ test("searches the demo corpus and displays source-linked evidence", async ({ pa
 
   await expect(page.getByText("Relevant evidence located")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/Source 01/).first()).toBeVisible();
-  await expect(page.getByText("Original source context")).toBeVisible();
+  await expect(page.getByText("Original source context", { exact: true })).toBeVisible();
 });
 
 test("uploads a text source and restores it after reload", async ({ page }) => {
@@ -55,7 +55,7 @@ test("uploads a text source and restores it after reload", async ({ page }) => {
   await page.getByRole("button", { name: "Show Evidence section" }).click();
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  const fileInput = page.locator('input[type="file"][accept=".pdf,.txt,.md,.csv"]');
+  const fileInput = page.locator('input[type="file"][accept=".pdf,.txt,.md,.csv"]').first();
   await fileInput.setInputFiles({
     name: "browser-e2e-note.txt",
     mimeType: "text/plain",
