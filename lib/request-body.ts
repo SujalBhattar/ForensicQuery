@@ -42,11 +42,17 @@ export async function readBoundedBody(request: Request, maxBytes: number, timeou
   if (!reader) return new Uint8Array();
 
   const chunks: Uint8Array[] = [];
+  const deadline = Date.now() + timeoutMs;
   let total = 0;
 
   let timedOut = false;
   try {
     while (true) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 0) {
+        timedOut = true;
+        throw new RequestBodyTimeoutError();
+      }
       let timer: ReturnType<typeof setTimeout> | undefined;
       let readResult: ReadableStreamReadResult<Uint8Array>;
       try {
@@ -56,7 +62,7 @@ export async function readBoundedBody(request: Request, maxBytes: number, timeou
             timer = setTimeout(() => {
               timedOut = true;
               reject(new RequestBodyTimeoutError());
-            }, timeoutMs);
+            }, remainingMs);
           })
         ]);
       } finally {
