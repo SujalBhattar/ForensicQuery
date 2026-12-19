@@ -26,8 +26,19 @@ export default function Home() {
     if (!files) return;
     const additions: EvidenceDocument[] = [];
     for (const file of Array.from(files)) {
-      if (!/\.(txt|md|csv)$/i.test(file.name)) continue;
-      const text = await file.text();
+      let text = "";
+      if (/\.pdf$/i.test(file.name)) {
+        const body = new FormData();
+        body.append("file", file);
+        const response = await fetch("/api/extract", { method: "POST", body });
+        if (!response.ok) continue;
+        const extracted = (await response.json()) as { text?: string };
+        text = extracted.text ?? "";
+      } else if (/\.(txt|md|csv)$/i.test(file.name)) {
+        text = await file.text();
+      } else {
+        continue;
+      }
       if (!text.trim()) continue;
       additions.push({
         id: `UP-${Date.now()}-${additions.length}`,
@@ -79,8 +90,8 @@ export default function Home() {
             {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start gap-2.5 px-2 py-2.5 hover:bg-[#f2f0e9]"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div></div></div>)}
           </div>
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
-          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple accept=".txt,.md,.csv" onChange={(event) => void handleFiles(event.target.files)}/></label>
-          <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">Text, Markdown and CSV files. Uploaded content stays in this browser session.</p>
+          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple accept=".pdf,.txt,.md,.csv" onChange={(event) => void handleFiles(event.target.files)}/></label>
+          <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF, text, Markdown and CSV files. Extracted text stays in this browser session.</p>
           <div className="mt-8 border-t border-[#d2d0c7] pt-5">
             <div className="eyebrow text-[#8b887d]">Case overview</div>
             <div className="mt-4 grid grid-cols-2 gap-2">
