@@ -649,98 +649,90 @@ export default function Home() {
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#d7d4c9] pt-4 text-[10px] leading-5 text-[#68665e]"><span>{chronology.events.length} timed entries · {chronology.approximate.length} approximate mentions · {documents.length} indexed sources</span><span>Chronology follows source dates and recorded times, not inferred event causation.</span></div>
           </section>
 
-          {(reviewSignals.length > 0 || evidenceReview.analysisTruncated) && <section data-section="review" hidden={activeSection !== "review"} className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-[#8b642f]"><AlertTriangle size={16}/><span className="eyebrow">Evidence review / needs attention</span></div>
-              <span className="text-[10px] uppercase tracking-[.12em] text-[#8b642f]">{reviewSignals.length} review signal{reviewSignals.length === 1 ? "" : "s"}</span>
-            </div>
-            <h2 className="serif mt-2 text-2xl">Details that may not line up.</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#777064]">These are automated review prompts, not confirmed contradictions. Current rules focus on alerts, alarms, inspections, sensors and maintenance terms; unrelated records can still require human filtering. Compare the original records before drawing conclusions.</p>
-            {(evidenceReview.omittedCount > 0 || evidenceReview.analysisTruncated) && <p role="status" className="mt-3 border-l-2 border-[#b47b36] bg-[#faf7f0] px-3 py-2 text-xs leading-5 text-[#8b642f]">{evidenceReview.omittedCount > 0 ? `Showing the first 12 review signals. ${evidenceReview.omittedCount} additional signal(s) were detected but omitted from this view. ` : ""}{evidenceReview.analysisTruncated ? "Candidate analysis reached its safety limit; some possible pairs were not evaluated. Narrow the workspace to inspect further." : "Narrow the workspace or review the source files to inspect further."}</p>}
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
-              {reviewSignals.map((signal) => <article key={signal.id} className="border border-[#dfd2bb] bg-[#faf7f0] p-4">
-                <div className="flex items-center justify-between gap-2"><span className="eyebrow text-[#8b642f]">{signal.kind === "time-variance" ? "Time variance" : "Status conflict"}</span><span className="text-[10px] font-bold uppercase tracking-wider text-[#8b642f]">Review</span></div>
-                <h3 className="serif mt-2 text-xl">{signal.title}</h3>
-                <p className="mt-2 text-xs leading-5 text-[#6f6a60]">{signal.explanation}</p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {signal.sources.map((source) => <div key={source.id + source.excerpt} className="border-l-2 border-[#b47b36] pl-3">
-                    <div className="text-[10px] font-bold text-[#783d37]">{source.id} · {source.location}</div>
-                    <p className="mt-1 text-[11px] leading-5 text-[#55574f]">{source.excerpt}</p>
-                    <div className="mt-1 text-[10px] text-[#68665e]">{source.title}</div>
-                  </div>)}
+          <section data-section="review" hidden={activeSection !== "review"} className="mt-5 min-w-0">
+            <div className="border-b border-[#d9d7ce] pb-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="eyebrow text-[#783d37]">Investigation workspace / 05</div>
+                  <h2 className="serif mt-2 text-4xl tracking-tight sm:text-5xl">Evidence review</h2>
+                  <p className="mt-3 max-w-3xl text-sm leading-6 text-[#62645d]">Inspect automated review prompts, follow the source records they reference, and compare the original extracted context. These are leads for human examination, never automatic findings.</p>
                 </div>
-              </article>)}
-            </div>
-          </section>}
-          <section data-section="review" hidden={activeSection !== "review"} className="mt-8 border border-[#d9d7ce] bg-[#eeece4] p-5 md:p-6">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="eyebrow text-[#783d37]">Source connections / relationship map</div>
-                <h2 className="serif mt-2 text-3xl tracking-tight">Evidence relationship explorer</h2>
-                <p className="mt-2 max-w-2xl text-xs leading-5 text-[#62645d]">Explore which records are connected by an automated review signal. A connection means the records share a review topic, not that one caused or confirms the other.</p>
-              </div>
-              <div className="flex items-center gap-2 text-[10px] text-[#68665e]"><span className="h-2 w-2 rounded-full bg-[#b47b36]"/> Potential discrepancy</div>
-            </div>
-            <div className="mt-5 max-w-full overflow-x-auto overscroll-x-contain">
-              <div className="relative" style={{ minWidth: `${Math.max(680, documents.length * 140 + Math.max(0, documents.length - 1) * 12)}px` }}>
-                <svg viewBox="0 0 1000 250" className="pointer-events-none absolute inset-0 h-[250px] w-full" role="img" aria-label="Potential review relationships between evidence documents">
-                  {reviewSignals.map((signal, signalIndex) => {
-                    const ids = signal.sources.map((source) => source.id);
-                    const positions: Record<string, number> = {};
-                    const count = Math.max(1, documents.length);
-                    const gridWidth = Math.max(680, count * 140 + Math.max(0, count - 1) * 12);
-                    const gapUnits = 12 * 1000 / gridWidth;
-                    const columnWidth = (1000 - Math.max(0, count - 1) * gapUnits) / count;
-                    documents.forEach((doc, index) => { positions[doc.id] = (index + 0.5) * columnWidth + index * gapUnits; });
-                    const x1 = positions[ids[0]];
-                    const x2 = positions[ids[1]];
-                    if (x1 === undefined || x2 === undefined) return null;
-                    const mid = (x1 + x2) / 2;
-                    const curveY = 24 + (signalIndex % 3) * 24;
-                    const label = signal.title.length > 25 ? signal.title.slice(0, 22) + "…" : signal.title;
-                    return <g key={signal.id}>
-                      <path d={`M ${x1} 116 Q ${mid} ${curveY} ${x2} 116`} fill="none" stroke="#b47b36" strokeWidth="2" strokeDasharray="5 6" opacity=".85"/>
-                      <circle cx={x1} cy="116" r="4" fill="#b47b36"/><circle cx={x2} cy="116" r="4" fill="#b47b36"/>
-                      <rect x={mid-76} y={Math.max(2,curveY-14)} width="152" height="20" rx="10" fill="#eee9dc" stroke="#d8c9aa"/>
-                      <text x={mid} y={Math.max(15,curveY)} textAnchor="middle" fontSize="10" fill="#87652f">{label}</text>
-                    </g>;
-                  })}
-                </svg>
-                <div className="relative grid min-h-[250px] items-start gap-3" style={{gridTemplateColumns:`repeat(${Math.max(1,documents.length)}, minmax(140px,1fr))`}}>
-                  {documents.map((doc,index) => {
-                    const connections = reviewSignals.filter((signal) => signal.sources.some((source) => source.id === doc.id));
-                    return <button key={doc.id} onClick={() => setSelectedGraphDoc(doc.id)} aria-pressed={selectedGraphDoc === doc.id} className={`relative z-10 mt-[104px] min-w-0 border p-3 text-left transition ${selectedGraphDoc === doc.id ? "border-[#783d37] bg-[#faf8f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d2d0c7] bg-[#f5f3ec] hover:border-[#a49c8c]"}`}>
-                      <div className="flex items-center justify-between gap-1"><span className="eyebrow text-[#783d37]">{doc.id}</span><span className={`h-2 w-2 rounded-full ${connections.length ? "bg-[#b47b36]" : "bg-[#9b9b8e]"}`}/></div>
-                      <div className="mt-2 line-clamp-2 text-xs font-bold leading-5">{doc.title}</div>
-                      <div className="mt-2 flex items-center justify-between gap-2"><span className="truncate text-[10px] text-[#68665e]">{doc.kind}</span><span className="shrink-0 text-[10px] font-bold text-[#8b642f]">{connections.length} link{connections.length===1?"":"s"}</span></div>
-                    </button>;
-                  })}
+                <div className="border-l-2 border-[#b47b36] pl-3">
+                  <div className="eyebrow text-[#8b642f]">Review standard</div>
+                  <div className="mt-1 text-xs font-semibold">Source first · human judgment</div>
+                  <div className="mt-1 text-[10px] text-[#68665e]">No automated finding of fact</div>
                 </div>
               </div>
+              <div className="mt-6 grid gap-px border border-[#d9d7ce] bg-[#d9d7ce] sm:grid-cols-3">
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Review signals</div><div className="serif mt-1 text-2xl tabular-nums">{reviewSignals.length}</div><div className="mt-1 text-[10px] text-[#68665e]">Automated prompts to inspect</div></div>
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Indexed sources</div><div className="serif mt-1 text-2xl tabular-nums">{documents.length}</div><div className="mt-1 text-[10px] text-[#68665e]">Records available for review</div></div>
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Sources with flags</div><div className="serif mt-1 text-2xl tabular-nums">{new Set(reviewSignals.flatMap((signal) => signal.sources.map((source) => source.id))).size}</div><div className="mt-1 text-[10px] text-[#68665e]">Distinct linked records</div></div>
+              </div>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#d7d4c9] pt-3">
-              <p className="text-[10px] leading-5 text-[#68665e]">{reviewSignals.length} review-linked relationship{reviewSignals.length === 1 ? "" : "s"} · {documents.length} indexed sources</p>
-              <p className="text-[10px] text-[#68665e]">Select a source to inspect its context</p>
-            </div>
+
+            <section className="mt-7">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div><div className="eyebrow text-[#8b642f]">01 / Automated prompts</div><h3 className="serif mt-2 text-2xl">Details that may need a second look.</h3></div>
+                <span className="text-[10px] uppercase tracking-[.12em] text-[#68665e]">{reviewSignals.length} signal{reviewSignals.length === 1 ? "" : "s"} detected</span>
+              </div>
+              <p className="mt-2 max-w-3xl text-xs leading-5 text-[#777064]">Current rules focus on alerts, alarms, inspections, sensors and maintenance terms. A signal is not a confirmed contradiction. Unrelated records may still require human filtering, and absence of a signal does not establish consistency.</p>
+              {(evidenceReview.omittedCount > 0 || evidenceReview.analysisTruncated) && <p role="status" className="mt-3 border-l-2 border-[#b47b36] bg-[#f6f0e5] px-3 py-3 text-xs leading-5 text-[#8b642f]">{evidenceReview.omittedCount > 0 ? `Showing the first 12 review signals. ${evidenceReview.omittedCount} additional signal(s) were detected but omitted from this view. ` : ""}{evidenceReview.analysisTruncated ? "Candidate analysis reached its safety limit; some possible pairs were not evaluated. Narrow the workspace to inspect further." : "Narrow the workspace or inspect the source files to continue."}</p>}
+              {reviewSignals.length ? <div className="mt-4 grid gap-3 xl:grid-cols-2">
+                {reviewSignals.map((signal, index) => <article key={signal.id} className="min-w-0 border border-[#d9d7ce] bg-[#f8f7f2] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><span className="eyebrow text-[#8b642f]">Signal {String(index + 1).padStart(2, "0")} / {signal.kind === "time-variance" ? "Time variance" : "Status conflict"}</span><span className="border border-[#e2d5bf] bg-[#f6f0e5] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[#8b642f]">Human review</span></div>
+                  <h4 className="serif mt-3 text-xl leading-snug">{signal.title}</h4>
+                  <p className="mt-2 text-xs leading-5 text-[#6f6a60]">{signal.explanation}</p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {signal.sources.map((source) => <button key={source.id + source.excerpt} onClick={() => setSelectedGraphDoc(source.id)} className="min-w-0 border-l-2 border-[#b47b36] bg-[#f2f0e9] p-3 text-left transition hover:bg-[#eeece4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#783d37]">
+                      <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] font-bold text-[#783d37]">{source.id} · {source.location}</span><span className="text-[9px] font-bold uppercase tracking-wider text-[#783d37]">Inspect source ↗</span></div>
+                      <p className="mt-2 text-[11px] leading-5 text-[#55574f]">{source.excerpt}</p>
+                      <div className="mt-2 truncate text-[10px] text-[#68665e]">{source.title}</div>
+                    </button>)}
+                  </div>
+                </article>)}
+              </div> : <div className="mt-4 border border-[#d9d7ce] bg-[#f8f7f2] p-6"><div className="flex items-center gap-2 text-xs font-bold text-[#58664f]"><ShieldCheck size={15}/> No automated prompts detected</div><p className="serif mt-2 text-xl">The current rules found no review signals.</p><p className="mt-2 max-w-2xl text-xs leading-5 text-[#62645d]">This is not a clean bill of health. The rules cover a limited set of patterns and cannot establish that records are complete, accurate, or mutually consistent.</p></div>}
+            </section>
+
+            <section className="mt-8 border-t border-[#d9d7ce] pt-7">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div><div className="eyebrow text-[#783d37]">02 / Source connections</div><h3 className="serif mt-2 text-2xl">Explore the evidence register.</h3><p className="mt-2 max-w-2xl text-xs leading-5 text-[#62645d]">Choose a source to see its linked review prompts and extracted text. A shared review topic does not mean one record caused or confirms another.</p></div>
+                <span className="text-[10px] text-[#68665e]">{documents.length} source records</span>
+              </div>
+              {documents.length ? <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {documents.map((doc) => {
+                  const connections = reviewSignals.filter((signal) => signal.sources.some((source) => source.id === doc.id));
+                  const selected = selectedGraphDoc === doc.id;
+                  return <button key={doc.id} onClick={() => setSelectedGraphDoc(doc.id)} aria-pressed={selected} className={`min-w-0 border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#783d37] ${selected ? "border-[#783d37] bg-[#f1eee6] shadow-[0_4px_16px_rgba(32,34,31,.06)]" : "border-[#d9d7ce] bg-[#f8f7f2] hover:border-[#a49c8c]"}`}>
+                    <div className="flex items-center justify-between gap-2"><span className="eyebrow text-[#783d37]">{doc.id}</span><span className={`h-2 w-2 shrink-0 rounded-full ${connections.length ? "bg-[#b47b36]" : "bg-[#9b9b8e]"}`} aria-label={connections.length ? "Has review links" : "No review links"}/></div>
+                    <div className="mt-3 line-clamp-2 text-xs font-bold leading-5">{doc.title}</div>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e3e1d8] pt-2"><span className="truncate text-[10px] text-[#68665e]">{doc.kind} · {doc.date}</span><span className="shrink-0 text-[10px] font-bold text-[#8b642f]">{connections.length} link{connections.length === 1 ? "" : "s"}</span></div>
+                    {selected && <div className="mt-2 text-[9px] font-bold uppercase tracking-wider text-[#783d37]">Selected source</div>}
+                  </button>;
+                })}
+              </div> : <div className="mt-4 border border-[#d9d7ce] bg-[#f8f7f2] p-5 text-xs text-[#62645d]">No evidence sources are currently indexed.</div>}
+            </section>
+
             {(() => {
               const selected = documents.find((doc) => doc.id === selectedGraphDoc) ?? documents[0];
               if (!selected) return null;
               const related = reviewSignals.filter((signal) => signal.sources.some((source) => source.id === selected.id));
-              return <div className="mt-4 grid gap-4 border-t border-[#d7d4c9] pt-4 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
-                <div>
-                  <div className="eyebrow text-[#783d37]">Selected source / {selected.id}</div>
-                  <h3 className="serif mt-2 text-xl">{selected.title}</h3>
-                  <p className="mt-1 text-[11px] text-[#68665e]">{selected.kind} · {selected.date}</p>
-                  <div className="mt-3 space-y-2">
-                    {related.length ? related.map((signal) => <div key={signal.id} className="border-l-2 border-[#b47b36] bg-[#f6f0e5] p-3"><div className="text-[10px] font-bold text-[#8b642f]">{signal.title}</div><p className="mt-1 text-[11px] leading-5 text-[#6f6a60]">{signal.explanation}</p><div className="mt-2 text-[10px] text-[#8b642f]">Also linked: {signal.sources.filter((source) => source.id !== selected.id).map((source) => source.id).join(", ")}</div></div>) : <p className="text-xs leading-5 text-[#62645d]">No automated review link is currently associated with this source. This does not mean the document is unrelated to the case.</p>}
+              return <section className="mt-6 grid min-w-0 gap-0 border border-[#c9c6ba] bg-[#eeece4] lg:grid-cols-[minmax(260px,.72fr)_minmax(0,1.28fr)]">
+                <div className="min-w-0 p-5 sm:p-6">
+                  <div className="eyebrow text-[#783d37]">03 / Selected source</div>
+                  <h3 className="serif mt-2 break-words text-2xl">{selected.title}</h3>
+                  <p className="mt-2 text-[11px] text-[#68665e]">{selected.id} · {selected.kind} · {selected.date}</p>
+                  <div className="mt-5 border-t border-[#d7d4c9] pt-4">
+                    <div className="eyebrow text-[#68665e]">Linked review prompts</div>
+                    {related.length ? <div className="mt-3 space-y-2">{related.map((signal) => <div key={signal.id} className="border-l-2 border-[#b47b36] bg-[#f6f0e5] p-3"><div className="text-xs font-bold text-[#8b642f]">{signal.title}</div><p className="mt-1 text-[11px] leading-5 text-[#6f6a60]">{signal.explanation}</p><div className="mt-2 text-[10px] text-[#8b642f]">Also linked: {signal.sources.filter((source) => source.id !== selected.id).map((source) => source.id).join(", ")}</div></div>)}</div> : <p className="mt-3 text-xs leading-5 text-[#62645d]">No automated review link is currently associated with this source. This does not mean the document is unrelated to the case.</p>}
                   </div>
                 </div>
-                <div className="bg-[#f8f7f2] p-4">
-                  <div className="eyebrow text-[#68665e]">Original extracted context</div>
-                  {(selected.pageTexts?.length ? selected.pageTexts : [selected.text]).map((page,index) => <details key={index} open={index===0} className="mt-2 border-b border-[#e3e0d6] pb-2 last:border-0"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[#77766d]"><span>{selected.pageTexts?.length ? `Page ${index+1}` : "Full text"}</span><span className="text-[#6e6a60]">View context +</span></summary><p className="whitespace-pre-wrap border-l border-[#c7c2b5] pl-3 text-xs leading-5 text-[#55574f]">{page}</p></details>)}
+                <div className="min-w-0 border-t border-[#d7d4c9] bg-[#f8f7f2] p-5 sm:p-6 lg:border-l lg:border-t-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><div className="eyebrow text-[#68665e]">Original extracted context</div><span className="text-[10px] text-[#68665e]">{selected.pageTexts?.length ?? 1} text section{(selected.pageTexts?.length ?? 1) === 1 ? "" : "s"}</span></div>
+                  {(selected.pageTexts?.length ? selected.pageTexts : [selected.text]).map((page, index) => <details key={index} open={index === 0} className="mt-2 border-b border-[#e3e0d6] pb-2 last:border-0"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-[10px] font-bold uppercase tracking-wider text-[#77766d]"><span>{selected.pageTexts?.length ? `Page ${index + 1}` : "Full text"}</span><span className="text-[#6e6a60]">View context +</span></summary><p className="whitespace-pre-wrap border-l border-[#c7c2b5] pl-3 text-xs leading-5 text-[#55574f]">{page}</p></details>)}
                 </div>
-              </div>;
+              </section>;
             })()}
+            <div className="mt-6 border-l-2 border-[#20221f] bg-[#20221f] p-5 text-[#f2f0e9] sm:p-6"><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 max-w-3xl text-xl leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p><p className="mt-2 text-[10px] leading-5 text-[#c8c5bb]">Compare the original records, preserve uncertainty, and document the reasoning behind any conclusion.</p></div>
           </section>
           <div data-section="analysis" hidden={activeSection !== "analysis"} className="mt-8 min-w-0">
             <div className="mb-6 border-b border-[#d9d7ce] pb-6">
