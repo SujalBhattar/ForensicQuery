@@ -44,6 +44,21 @@ describe("ForensicQuery evidence retrieval", () => {
     expect(result.hits.some((hit) => hit.excerpt.includes("sensor inspection"))).toBe(true);
   });
 
+  it("splits paragraphs and sentences into independently traceable passages", () => {
+    const document = {
+      id: "SPLIT-1",
+      title: "Separated notes",
+      kind: "Log",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: "The north sensor inspection remained pending.\\n\\nThe west gate inspection was completed and signed."
+    };
+    const result = searchEvidence("sensor inspection pending", [document]);
+    expect(result.hits.length).toBeGreaterThan(0);
+    expect(result.hits.every((hit) => !(hit.excerpt.includes("north sensor") && hit.excerpt.includes("west gate")))).toBe(true);
+  });
+
   it("does not invent a narrative in extractive fallback mode", () => {
     const result = searchEvidence("sensor inspection completed", demoDocuments);
     const answer = buildExtractiveAnswer(result.hits);
