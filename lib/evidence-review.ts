@@ -18,6 +18,15 @@ const EVENT_WORDS = new Set(["alert","alarm","inspection","sensor","visit","main
 const DIRECTION_WORDS = new Set(["east","west","north","south","northeast","northwest","southeast","southwest"]);
 const TIME = /\b(?:at\s+)?(\d{1,2}:\d{2})(?:\s*(?:or|\/)\s*(\d{1,2}:\d{2}))?/i;
 
+function validClock(value: string): boolean {
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
+}
+
+function validTimeMatch(match: RegExpMatchArray | null): match is RegExpMatchArray {
+  return Boolean(match && validClock(match[1]) && (!match[2] || validClock(match[2])));
+}
+
 function words(text: string): Set<string> {
   return new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((word) => word.length > 2 && !STOP.has(word)));
 }
@@ -89,7 +98,7 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
 
     const aTime = a.text.match(TIME);
     const bTime = b.text.match(TIME);
-    if (sharedEvent && aTime && bTime) {
+    if (sharedEvent && validTimeMatch(aTime) && validTimeMatch(bTime)) {
       const aTimes = [aTime[1], aTime[2]].filter(Boolean);
       const bTimes = [bTime[1], bTime[2]].filter(Boolean);
       const differs = aTimes.some((time) => !bTimes.includes(time)) || bTimes.some((time) => !aTimes.includes(time));
