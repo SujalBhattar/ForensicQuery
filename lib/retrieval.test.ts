@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoDocuments } from "./demo-data";
-import { buildExtractiveAnswer, searchEvidence } from "./retrieval";
+import { buildExtractiveAnswer, searchEvidence } from "./retrieval";\nimport { detectEvidenceReviewSignals } from "./evidence-review";
 
 describe("ForensicQuery evidence retrieval", () => {
   it("retrieves the maintenance log for the inspection completion question", () => {
@@ -32,5 +32,32 @@ describe("ForensicQuery evidence retrieval", () => {
     const answer = buildExtractiveAnswer(result.hits);
     expect(answer).toContain("source excerpt");
     expect(answer).toContain("missing documentation");
+  });
+});
+
+
+describe("cross-document evidence review", () => {
+  it("flags differing alert times as a review prompt, not a confirmed contradiction", () => {
+    const signals = detectEvidenceReviewSignals(demoDocuments);
+    const timeSignal = signals.find((signal) => signal.kind === "time-variance");
+    expect(timeSignal).toBeDefined();
+    expect(timeSignal?.confidence).toBe("review");
+    expect(timeSignal?.sources.map((source) => source.id)).toContain("EV-001");
+    expect(timeSignal?.sources.map((source) => source.id)).toContain("EV-004");
+    expect(timeSignal?.explanation).toContain("do not establish");
+  });
+
+  it("flags opposite inspection statuses for human review", () => {
+    const docs = [
+      { id: "A", title: "Log A", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was listed as pending." },
+      { id: "B", title: "Log B", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was completed and signed off." }
+    ];
+    const signals = detectEvidenceReviewSignals(docs);
+    expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(true);
+  });
+
+  it("does not create review signals from a single source", () => {
+    const signals = detectEvidenceReviewSignals([demoDocuments[0]]);
+    expect(signals).toHaveLength(0);
   });
 });
