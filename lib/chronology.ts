@@ -23,7 +23,7 @@ export type ApproximateMention = {
   excerpt: string;
 };
 
-const CLOCK_TIME = /\b(\d{1,2}):(\d{2})(?:\s*(?:or|\/)\s*(\d{1,2}:\d{2}))?\b/gi;
+const CLOCK_TIME = /\b(\d{1,2}):(\d{2})(?:\s*(AM|PM))?(?:\s*(?:or|\/)\s*(\d{1,2}):(\d{2})(?:\s*(AM|PM))?)?\b/gi;
 const TEMPORAL_CUE = /\b(earlier|shortly before|later that|evening|morning|afternoon|shift handover|overnight|before|after)\b/i;
 
 function eventTitle(excerpt: string): string {
@@ -68,8 +68,12 @@ function parseSourceDate(value: string): number {
     : Number.MAX_SAFE_INTEGER;
 }
 
-function minutes(value: string): number {
-  const [hours, mins] = value.split(":").map(Number);
+function minutes(value: string, meridiem?: string): number {
+  let [hours, mins] = value.split(":").map(Number);
+  if (meridiem) {
+    hours = hours % 12;
+    if (meridiem.toUpperCase() === "PM") hours += 12;
+  }
   return hours * 60 + mins;
 }
 
@@ -89,16 +93,23 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
         const matches = [...excerpt.matchAll(CLOCK_TIME)].filter((match) => {
           const firstHour = Number(match[1]);
           const firstMinute = Number(match[2]);
-          if (firstHour > 23 || firstMinute > 59) return false;
-          if (!match[3]) return true;
-          const [secondHour, secondMinute] = match[3].split(":").map(Number);
-          return secondHour <= 23 && secondMinute <= 59;
+          const firstMeridiem = match[3]?.toUpperCase();
+          if (firstMinute > 59 || (firstMeridiem ? firstHour < 1 || firstHour > 12 : firstHour > 23)) return false;
+          if (!match[4]) return true;
+          const secondHour = Number(match[4]);
+          const secondMinute = Number(match[5]);
+          const secondMeridiem = match[6]?.toUpperCase();
+          return secondMinute <= 59 && (secondMeridiem ? secondHour >= 1 && secondHour <= 12 : secondHour <= 23);
         });
         if (matches.length) {
           matches.forEach((match, timeIndex) => {
             const first = `${match[1]}:${match[2]}`;
-            const second = match[3];
-            const label = second ? `${first} / ${second}` : first;
+            const firstMeridiem = match[3]?.toUpperCase();
+            const second = match[4] ? `${match[4]}:${match[5]}` : undefined;
+            const secondMeridiem = match[6]?.toUpperCase();
+            const firstLabel = firstMeridiem ? `${first} ${firstMeridiem}` : first;
+            const secondLabel = second ? `${second}${secondMeridiem ? ` ${secondMeridiem}` : ""}` : undefined;
+            const label = secondLabel ? `${firstLabel} / ${secondLabel}` : firstLabel;
             events.push({
               id: `${doc.id}-${pageIndex}-${sentenceIndex}-${timeIndex}`,
               sourceId: doc.id,
@@ -107,7 +118,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
               sourceDate: doc.date,
               location,
               timeLabel: label,
-              sortMinutes: minutes(first),
+              sortMinutes: minutes(first, firstMeridiem),
               sortDate: parseSourceDate(doc.date),
               uncertain: Boolean(second) || /unclear|approximately/i.test(excerpt),
               title: eventTitle(excerpt),
@@ -127,6 +138,10 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
     });
   }
 
-  events.sort((a, b) => a.sortDate - b.sortDate || a.sortMinutes - b.sortMinutes || a.sourceId.localeCompare(b.sourceId));
+  events.sort((a, b) => {
+    const undated = a.sortDate === Number.MAX_SAFE_INTEGER && b.sortDate === Number.MAX_SAFE_INTEGER;
+    if (undated && a.sourceId !== b.sourceId) return a.sourceId.localeCompare(b.sourceId);
+    return a.sortDate - b.sortDate || a.sortMinutes - b.sortMinutes || a.sourceId.localeCompare(b.sourceId);
+  });
   return { events, approximate };
 }
