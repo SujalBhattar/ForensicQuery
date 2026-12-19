@@ -27,6 +27,7 @@ This document records trust boundaries and controls verified or still requiring 
 
 ## Controls implemented in the API
 
+- Application-wide response headers disable MIME sniffing, deny framing, limit referrer disclosure, and disable camera, microphone, and geolocation access. Verify the hosting platform or CDN preserves these headers.
 - The answer endpoint enforces a streamed 8 MiB request-body ceiling before JSON parsing. It validates document shape, unique IDs, page metadata, per-document text, aggregate text, and document count before retrieval.
 - The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, a `%PDF-` signature within the first 1,024 bytes, page count, and extracted-text limits.
 - PDF extraction uses the `pdf-parse` 2.x parser API. It checks the page count before extraction, processes one page at a time, enforces a 250-page cap, a 1.5 million-character aggregate cap, and a 500,000-character per-page ceiling, and destroys parser resources in a `finally` block.
@@ -46,7 +47,7 @@ This document records trust boundaries and controls verified or still requiring 
 | API key exposure | A leaked key can be used outside the application. | Key is read from server-side environment configuration and is not returned by the route. Verify deployment secrets and client bundles. |
 | Sensitive-data disclosure | Evidence may contain private or confidential information. | External synthesis is off by default and requires an explicit opt-in. The UI explains that retrieved excerpts, source labels and locations, and the question are sent to Google Gemini. Do not upload real investigative, confidential, or personally identifying records. |
 | Denial of service | Large collections or repeated requests can exhaust resources or external API quota. | Request, document, page and text limits are implemented. Per-user rate limiting still requires a deployment-aware store or edge control. |
-| Cross-site framing and browser leakage | The interface could be embedded or expose referrer information. | Verify configured frame, content-type, referrer, and permissions headers in the deployed environment. |
+| Cross-site framing and browser leakage | The interface could be embedded or expose referrer information. | Next.js config sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a strict referrer policy, and a restrictive permissions policy. Verify these survive the deployed hosting/CDN path. |
 
 ## Product boundaries
 
