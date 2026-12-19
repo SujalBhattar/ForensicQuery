@@ -10,6 +10,11 @@ test("protects the workspace and API routes from unauthenticated requests", asyn
     data: { question: "test", documents: [] }
   });
   expect(apiResponse.status()).toBe(401);
+
+  const extractResponse = await request.post("/api/extract", {
+    multipart: { note: "unauthenticated upload attempt" }
+  });
+  expect(extractResponse.status()).toBe(401);
 });
 
 test("loads the fictional workspace and applies security headers", async ({ page }) => {
