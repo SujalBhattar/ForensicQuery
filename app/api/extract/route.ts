@@ -10,8 +10,25 @@ const MAX_MULTIPART_BYTES = MAX_PDF_BYTES + 256 * 1024;
 const MAX_PDF_PAGES = 250;
 const MAX_EXTRACTED_CHARS = 1_500_000;
 const MAX_PAGE_CHARS = 500_000;
+const MAX_CONCURRENT_EXTRACTIONS = 2;
+const EXTRACTION_TIMEOUT_MS = 60_000;
+let activeExtractions = 0;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("PDF extraction timed out.")), timeoutMs);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error: unknown) => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
 
 export async function POST(request: Request) {
+  if (activeExtractions >= MAX_CONCURRENT_EXTRACTIONS) {
+    return NextResponse.json({ error: "The PDF extraction service is busy. Please retry shortly." }, { status: 503 });
+  }
+  activeExtractions++;
   let extractionLimitExceeded = false;
 
   try {
@@ -50,7 +67,8 @@ export async function POST(request: Request) {
     let pageCount = 0;
 
     try {
-      const info = await parser.getInfo();
+      const deadline = Date.now() + EXTRACTION_TIMEOUT_MS;
+      const info = await withTimeout(parser.getInfo(), Math.max(1, deadline - Date.now()));
       pageCount = info.total;
       if (pageCount > MAX_PDF_PAGES) {
         return NextResponse.json({ error: `PDFs may contain at most ${MAX_PDF_PAGES} pages.` }, { status: 413 });
@@ -62,7 +80,9 @@ export async function POST(request: Request) {
       // Parse one page at a time so extracted text limits are checked before
       // accumulating the next page in application memory.
       for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
-        const parsed = await parser.getText({ partial: [pageNumber], pageJoiner: "" });
+        const remainingTime = deadline - Date.now();
+        if (remainingTime <= 0) throw new Error("PDF extraction timed out.");
+        const parsed = await withTimeout(parser.getText({ partial: [pageNumber], pageJoiner: "" }), remainingTime);
         const pageText = parsed.pages.find((page) => page.num === pageNumber)?.text.trim() ?? "";
 
         if (pageText.length > MAX_PAGE_CHARS || totalChars + pageText.length > MAX_EXTRACTED_CHARS) {
@@ -97,5 +117,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The upload exceeds the current size or extraction limits." }, { status: 413 });
     }
     return NextResponse.json({ error: "The PDF could not be read. It may be damaged, password-protected, or malformed." }, { status: 422 });
+  } finally {
+    activeExtractions = Math.max(0, activeExtractions - 1);
   }
 }
