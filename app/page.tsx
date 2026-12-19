@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, Download, FilePlus2, FileText, FileUp, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
 import { getEvidenceSearchTerms, normalizeEvidenceTerm, searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
 import { loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
+import { createWorkspaceBackup, parseWorkspaceBackup } from "@/lib/workspace-backup";
 
 const suggested = [
   "What is documented about the east service entrance alert?",
@@ -41,6 +42,7 @@ export default function Home() {
   const [selectedGraphDoc, setSelectedGraphDoc] = useState<string>("EV-001");
   const [selectedChronologyEvent, setSelectedChronologyEvent] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
   const sourceContextRef = useRef<HTMLDivElement>(null);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
   const evidenceReview = useMemo(() => detectEvidenceReviewSignals(documents), [documents]);
@@ -180,6 +182,44 @@ export default function Home() {
     }
   }
 
+  function exportWorkspaceBackup() {
+    try {
+      const backup = createWorkspaceBackup(documents);
+      const blob = new Blob([backup], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = `forensicquery-workspace-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setUploadMessage("Workspace backup exported. Keep the JSON file somewhere private.");
+    } catch (error) {
+      setUploadMessage(error instanceof Error ? error.message : "The workspace backup could not be created.");
+    }
+  }
+
+  async function importWorkspaceBackup(file: File | null) {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      setUploadMessage("The backup file exceeds the 8 MB import limit.");
+      return;
+    }
+    if (!window.confirm("Importing this backup replaces the current workspace. Continue?")) return;
+    try {
+      const restored = parseWorkspaceBackup(await file.text());
+      setDocuments(restored);
+      setQuestion(suggested[0]);
+      setResult(searchEvidence(suggested[0], restored));
+      setAnswer("");
+      setClaims([]);
+      setProvider("extractive");
+      setActiveHit(0);
+      setUploadMessage(`Restored ${restored.length} evidence file(s). Saving locally…`);
+    } catch (error) {
+      setUploadMessage(error instanceof Error ? error.message : "The workspace backup could not be imported.");
+    }
+  }
+
   async function ask(value = question, sourceDocuments = documents) {
     if (!value.trim() || loading) return;
     const cleanQuestion = value.trim();
@@ -249,6 +289,12 @@ export default function Home() {
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
           <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF up to 12 MB; text, Markdown and CSV up to 2 MB each. Maximum 60 files and 1.5 million extracted characters per workspace.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={exportWorkspaceBackup} disabled={!documents.length} className="flex items-center justify-center gap-2 border border-[#d9d7ce] bg-[#f2f0e9] px-2 py-2.5 text-[10px] font-semibold hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"><Download size={13}/> Export backup</button>
+            <button type="button" onClick={() => backupInputRef.current?.click()} className="flex items-center justify-center gap-2 border border-[#d9d7ce] bg-[#f2f0e9] px-2 py-2.5 text-[10px] font-semibold hover:bg-white"><FileUp size={13}/> Import backup</button>
+            <input ref={backupInputRef} type="file" accept=".json,application/json" className="hidden" onChange={(event) => { void importWorkspaceBackup(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }}/>
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">Backups include full document text. Store them privately. Import replaces the current workspace.</p>
           <div className="mt-3 border border-[#d9d7ce] bg-[#f2f0e9] p-3" role="status" aria-live="polite">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#58664f]">{storageStatus === "saved" ? "Saved on this device" : storageStatus === "error" ? "Local storage needs attention" : "Local workspace storage"}</div>
             <p className="mt-1 text-[10px] leading-relaxed text-[#77786f]">{storageMessage || (storageStatus === "saved" ? "Your evidence is stored in this browser only. It is not uploaded for storage or synced to an account." : storageStatus === "error" ? "Your current session remains available, but changes may not survive a refresh." : "Restoring or saving this workspace in your browser…")}</p>
