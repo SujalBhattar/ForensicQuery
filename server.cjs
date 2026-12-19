@@ -46,10 +46,14 @@ async function main() {
   createServer((request, response) => {
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
-    if (request.headers["x-forwarded-proto"] === "https") {
+    const trustProxy = process.env.TRUST_PROXY === "true";
+    if (trustProxy && request.headers["x-forwarded-proto"] === "https") {
       response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     }
-    const clientIp = request.socket.remoteAddress || "unknown";
+    const forwardedFor = request.headers["x-forwarded-for"];
+    const clientIp = trustProxy && typeof forwardedFor === "string" && forwardedFor.trim()
+      ? forwardedFor.split(",")[0].trim()
+      : request.socket.remoteAddress || "unknown";
     const now = Date.now();
     let failure = authFailures.get(clientIp);
     if (failure && now - failure.startedAt >= AUTH_WINDOW_MS) {
