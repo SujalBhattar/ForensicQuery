@@ -48,50 +48,76 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
   const items = passages(documents);
   const signals: EvidenceReviewSignal[] = [];
 
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      const a = items[i];
-      const b = items[j];
-      if (a.id === b.id) continue;
-      const shared = [...a.tokens].filter((token) => b.tokens.has(token));
-      const alertPair = /\b(alert|alarm)\b/.test(a.text) && /\b(alert|alarm)\b/.test(b.text);
-      const sharedEvent = shared.some((token) => EVENT_WORDS.has(token)) || alertPair;
+  const candidatePairs = new Set<string>();
+  const byEventToken = new Map<string, number[]>();
+  const alertItems: number[] = [];
 
-      const aTime = a.text.match(TIME);
-      const bTime = b.text.match(TIME);
-      if (sharedEvent && aTime && bTime) {
-        const aTimes = [aTime[1], aTime[2]].filter(Boolean);
-        const bTimes = [bTime[1], bTime[2]].filter(Boolean);
-        const differs = aTimes.some((time) => !bTimes.includes(time)) || bTimes.some((time) => !aTimes.includes(time));
-        if (differs && (a.text.includes("alert") || a.text.includes("alarm")) && (b.text.includes("alert") || b.text.includes("alarm"))) {
-          signals.push({
-            id: `time-${a.id}-${b.id}`,
-            kind: "time-variance",
-            title: "Potential time discrepancy",
-            explanation: "Separate records describe an alert or alarm at different or uncertain times. They may refer to related events, but the records do not establish that they are the same event.",
-            sources: sourcePair(a, b),
-            confidence: "review"
-          });
-        }
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    for (const token of item.tokens) {
+      if (!EVENT_WORDS.has(token)) continue;
+      const bucket = byEventToken.get(token) ?? [];
+      bucket.push(index);
+      byEventToken.set(token, bucket);
+    }
+    if (/\\b(alert|alarm)\\b/.test(item.text)) alertItems.push(index);
+  }
+
+  function addPairs(indices: number[]) {
+    for (let left = 0; left < indices.length; left++) {
+      for (let right = left + 1; right < indices.length; right++) {
+        const i = indices[left];
+        const j = indices[right];
+        if (items[i].id !== items[j].id) candidatePairs.add(`${i}:${j}`);
       }
+    }
+  }
 
-      const sameSubject = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
-      const aPending = /\b(pending|scheduled|awaiting)\b/.test(a.text);
-      const bPending = /\b(pending|scheduled|awaiting)\b/.test(b.text);
-      const completionPattern = /\b(completed|complete|finished|signed off)\b/;
-      const negatedCompletionPattern = /\b(?:not|never)\s+(?:(?:yet|been)\s+)*(?:completed|complete|finished|signed off)\b|\bno\s+completion\b/;
-      const aComplete = completionPattern.test(a.text) && !negatedCompletionPattern.test(a.text);
-      const bComplete = completionPattern.test(b.text) && !negatedCompletionPattern.test(b.text);
-      if (sameSubject && ((aPending && bComplete) || (bPending && aComplete))) {
+  for (const indices of byEventToken.values()) addPairs(indices);
+  addPairs(alertItems);
+
+  for (const key of candidatePairs) {
+    const [i, j] = key.split(":").map(Number);
+    const a = items[i];
+    const b = items[j];
+    const shared = [...a.tokens].filter((token) => b.tokens.has(token));
+    const alertPair = /\\b(alert|alarm)\\b/.test(a.text) && /\\b(alert|alarm)\\b/.test(b.text);
+    const sharedEvent = shared.some((token) => EVENT_WORDS.has(token)) || alertPair;
+
+    const aTime = a.text.match(TIME);
+    const bTime = b.text.match(TIME);
+    if (sharedEvent && aTime && bTime) {
+      const aTimes = [aTime[1], aTime[2]].filter(Boolean);
+      const bTimes = [bTime[1], bTime[2]].filter(Boolean);
+      const differs = aTimes.some((time) => !bTimes.includes(time)) || bTimes.some((time) => !aTimes.includes(time));
+      if (differs && (a.text.includes("alert") || a.text.includes("alarm")) && (b.text.includes("alert") || b.text.includes("alarm"))) {
         signals.push({
-          id: `status-${a.id}-${b.id}`,
-          kind: "status-conflict",
-          title: "Conflicting inspection status",
-          explanation: "One record describes the inspection as pending while another describes it as completed. Check dates, scope and original context before treating these entries as a direct conflict.",
+          id: `time-${a.id}-${b.id}`,
+          kind: "time-variance",
+          title: "Potential time discrepancy",
+          explanation: "Separate records describe an alert or alarm at different or uncertain times. They may refer to related events, but the records do not establish that they are the same event.",
           sources: sourcePair(a, b),
           confidence: "review"
         });
       }
+    }
+
+    const sameSubject = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
+    const aPending = /\\b(pending|scheduled|awaiting)\\b/.test(a.text);
+    const bPending = /\\b(pending|scheduled|awaiting)\\b/.test(b.text);
+    const completionPattern = /\\b(completed|complete|finished|signed off)\\b/;
+    const negatedCompletionPattern = /\\b(?:not|never)\\s+(?:(?:yet|been)\\s+)*(?:completed|complete|finished|signed off)\\b|\\bno\\s+completion\\b/;
+    const aComplete = completionPattern.test(a.text) && !negatedCompletionPattern.test(a.text);
+    const bComplete = completionPattern.test(b.text) && !negatedCompletionPattern.test(b.text);
+    if (sameSubject && ((aPending && bComplete) || (bPending && aComplete))) {
+      signals.push({
+        id: `status-${a.id}-${b.id}`,
+        kind: "status-conflict",
+        title: "Conflicting inspection status",
+        explanation: "One record describes the inspection as pending while another describes it as completed. Check dates, scope and original context before treating these entries as a direct conflict.",
+        sources: sourcePair(a, b),
+        confidence: "review"
+      });
     }
   }
 
