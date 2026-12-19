@@ -87,7 +87,7 @@ describe("PDF extraction API input validation", () => {
     await expect(response.json()).resolves.toEqual({
       text: "First page evidence.\n\nSecond page evidence.",
       pages: ["First page evidence.", "Second page evidence."],
-      imageOnlyPages: []
+      pagesWithoutText: []
     });
     expect(pdfMock.destroyed).toBe(true);
   });
@@ -133,7 +133,7 @@ describe("PDF extraction API input validation", () => {
     await expect(response.json()).resolves.toEqual({
       text: "Cover page text.\n\nFinal page text.",
       pages: ["Cover page text.", "", "Final page text."],
-      imageOnlyPages: [2]
+      pagesWithoutText: [2]
     });
     expect(pdfMock.destroyed).toBe(true);
   });
@@ -145,7 +145,7 @@ describe("PDF extraction API input validation", () => {
     expect(response.status).toBe(422);
     const body = await response.json();
     expect(body.error).toContain("scanned page images");
-    expect(body.imageOnlyPages).toEqual([1]);
+    expect(body.pagesWithoutText).toEqual([1]);
     expect(pdfMock.destroyed).toBe(true);
   });
 });
