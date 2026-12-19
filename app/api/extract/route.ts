@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import pdf from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/request-body";
 import { hasPdfHeader } from "@/lib/pdf-validation";
 
@@ -22,7 +22,6 @@ export async function POST(request: Request) {
 
     // Bound the complete multipart body before invoking the multipart parser.
     const bytes = await readBoundedBody(request, MAX_MULTIPART_BYTES);
-    // Copy into a standalone ArrayBuffer so the body type is compatible across TS/Node versions.
     const multipartBody = new ArrayBuffer(bytes.byteLength);
     new Uint8Array(multipartBody).set(bytes);
     const form = await new Response(multipartBody, {
@@ -44,44 +43,52 @@ export async function POST(request: Request) {
     if (!hasPdfHeader(buffer)) {
       return NextResponse.json({ error: "The uploaded file does not have a valid PDF header." }, { status: 415 });
     }
+
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
     const pageTexts: string[] = [];
     let totalChars = 0;
-    const parsed = await pdf(buffer, {
-      max: MAX_PDF_PAGES,
-      pagerender: async (pageData: { getTextContent: () => Promise<{ items: Array<{ str?: string; transform?: number[] }> }> }) => {
-        const content = await pageData.getTextContent();
-        const lines: string[] = [];
-        let previousY: number | undefined;
-        for (const item of content.items) {
-          if (!item.str) continue;
-          const y = item.transform?.[5];
-          if (previousY !== undefined && y !== undefined && Math.abs(y - previousY) > 3) lines.push("\n");
-          lines.push(item.str);
-          previousY = y;
-        }
-        const pageText = lines.join(" ").replace(/ +\n/g, "\n").trim();
-        totalChars += pageText.length;
-        if (pageText.length > MAX_PAGE_CHARS || totalChars > MAX_EXTRACTED_CHARS) {
-          extractionLimitExceeded = true;
-          throw new Error("PDF extraction text limit exceeded.");
-        }
-        pageTexts.push(pageText);
-        return pageText;
+    let pageCount = 0;
+
+    try {
+      const info = await parser.getInfo();
+      pageCount = info.total;
+      if (pageCount > MAX_PDF_PAGES) {
+        return NextResponse.json({ error: `PDFs may contain at most ${MAX_PDF_PAGES} pages.` }, { status: 413 });
       }
-    });
+      if (pageCount < 1) {
+        return NextResponse.json({ error: "The PDF does not contain any readable pages." }, { status: 422 });
+      }
 
-    if (parsed.numpages > MAX_PDF_PAGES) {
-      return NextResponse.json({ error: `PDFs may contain at most ${MAX_PDF_PAGES} pages.` }, { status: 413 });
+      // Parse one page at a time so extracted text limits are checked before
+      // accumulating the next page in application memory.
+      for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
+        const parsed = await parser.getText({ partial: [pageNumber], pageJoiner: "" });
+        const pageText = parsed.pages.find((page) => page.num === pageNumber)?.text.trim() ?? "";
+
+        if (pageText.length > MAX_PAGE_CHARS || totalChars + pageText.length > MAX_EXTRACTED_CHARS) {
+          extractionLimitExceeded = true;
+          break;
+        }
+
+        pageTexts.push(pageText);
+        totalChars += pageText.length;
+      }
+    } finally {
+      await parser.destroy();
     }
 
-    const text = pageTexts.join("\n\n").trim() || parsed.text?.trim() || "";
-    if (text.length > MAX_EXTRACTED_CHARS) {
-      return NextResponse.json({ error: "The extracted PDF text exceeds the current limit." }, { status: 413 });
+    if (extractionLimitExceeded) {
+      return NextResponse.json({ error: "The upload exceeds the current size or extraction limits." }, { status: 413 });
     }
+
+    const text = pageTexts.join("\n\n").trim();
     if (!text) {
-      return NextResponse.json({ error: "No selectable text was found in this PDF." }, { status: 422 });
+      return NextResponse.json({
+        error: "No selectable text was found in this PDF. It may contain scanned page images; OCR is not available yet."
+      }, { status: 422 });
     }
-    return NextResponse.json({ text, pages: pageTexts.length ? pageTexts : [text] });
+
+    return NextResponse.json({ text, pages: pageTexts });
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError || extractionLimitExceeded) {
       return NextResponse.json({ error: "The upload exceeds the current size or extraction limits." }, { status: 413 });
