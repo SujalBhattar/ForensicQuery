@@ -92,6 +92,10 @@ export default function Home() {
   }
 
   const visibleDocs = showAll ? documents : documents.slice(0, 4);
+  const selectedHit = result.hits[activeHit];
+  const selectedSourceText = selectedHit
+    ? selectedHit.document.pageTexts?.[Math.max(0, Number(selectedHit.location.match(/\\d+/)?.[0] ?? 1) - 1)] ?? selectedHit.document.text
+    : "";
 
   return (
     <main className="min-h-screen">
@@ -160,6 +164,7 @@ export default function Home() {
                     <p className="mt-3 text-sm leading-6 text-[#41433d]">“{hit.excerpt}”</p>
                     <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-[#8b887d]">Lexical relevance · {(hit.score * 100).toFixed(0)}%</span><span className="flex items-center gap-1 text-[10px] font-bold text-[#783d37]">Inspect source <ArrowUpRight size={12}/></span></div>
                   </button>)}</div>
+                  {selectedHit && <div className="mt-4 border border-[#d9d7ce] bg-[#f8f7f2] p-4"><div className="eyebrow text-[#783d37]">Original source context</div><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><div className="text-xs font-bold">{selectedHit.document.title}</div><div className="text-[10px] text-[#8b887d]">{selectedHit.location} · {selectedHit.document.kind}</div></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#55574f]">{selectedSourceText}</p><div className="mt-3 border-t border-[#e3e1d8] pt-2 text-[10px] text-[#8b887d]">Original extracted text · Compare this context with the cited excerpt above.</div></div>}
                 </div> : <div className="my-5 border border-[#d8c6a9] bg-[#f6f0e5] p-5"><div className="flex items-center gap-2 text-xs font-bold text-[#8b642f]"><CircleHelp size={16}/> Insufficient evidence</div><p className="serif mt-3 text-2xl">The record doesn't support a reliable answer yet.</p><p className="mt-2 text-xs leading-5 text-[#77786f]">{answer || "No passage met the current retrieval threshold. Try a different wording or add more source documents. ForensicQuery will not fill gaps with guesses."}</p></div>}
               </div>
             </div>
