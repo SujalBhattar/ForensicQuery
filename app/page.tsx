@@ -49,7 +49,7 @@ export default function Home() {
   const reviewSignals = evidenceReview.signals;
   const chronology = useMemo(() => buildCaseChronology(documents), [documents]);
   const selectedTimelineEvent = chronology.events.find((event) => event.id === selectedChronologyEvent);
-  const isDemoWorkspace = documents.length === demoDocuments.length && documents.every((doc, index) => doc.id === demoDocuments[index].id && doc.source === "demo");
+  const isDemoWorkspace = documents.length > 0 && documents.every((doc) => doc.source === "demo" && demoDocuments.some((demo) => demo.id === doc.id));
   const workspaceName = isDemoWorkspace ? "Northbridge Inquiry" : "Evidence workspace";
   const workspaceReference = isDemoWorkspace ? "Case FQ-001 · Demonstration" : `Local workspace · ${documents.length} sources`;
   const workspaceReady = storageReady || storageStatus === "error";
