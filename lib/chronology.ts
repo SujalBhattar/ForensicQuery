@@ -45,7 +45,7 @@ function parseSourceDate(value: string): number {
   const normalized = value.trim();
   if (!normalized || /^date unavailable$/i.test(normalized)) return Number.MAX_SAFE_INTEGER;
 
-  const iso = normalized.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  const iso = normalized.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (iso) {
     const year = Number(iso[1]);
     const month = Number(iso[2]) - 1;
@@ -56,7 +56,7 @@ function parseSourceDate(value: string): number {
       : Number.MAX_SAFE_INTEGER;
   }
 
-  const textual = normalized.match(/^(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4})$/);
+  const textual = normalized.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
   if (!textual) return Number.MAX_SAFE_INTEGER;
   const day = Number(textual[1]);
   const month = MONTHS[textual[2].toLowerCase()];
