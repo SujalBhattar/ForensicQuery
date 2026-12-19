@@ -86,7 +86,8 @@ describe("PDF extraction API input validation", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       text: "First page evidence.\n\nSecond page evidence.",
-      pages: ["First page evidence.", "Second page evidence."]
+      pages: ["First page evidence.", "Second page evidence."],
+      imageOnlyPages: []
     });
     expect(pdfMock.destroyed).toBe(true);
   });
@@ -123,6 +124,20 @@ describe("PDF extraction API input validation", () => {
     expect(pdfMock.destroyed).toBe(true);
   });
 
+  it("reports image-only pages without discarding selectable text from other pages", async () => {
+    pdfMock.total = 3;
+    pdfMock.pageTexts = ["Cover page text.", "", "Final page text."];
+
+    const response = await POST(uploadRequest());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      text: "Cover page text.\\n\\nFinal page text.",
+      pages: ["Cover page text.", "", "Final page text."],
+      imageOnlyPages: [2]
+    });
+    expect(pdfMock.destroyed).toBe(true);
+  });
+
   it("explains when a PDF has no selectable text", async () => {
     pdfMock.pageTexts = [""];
 
@@ -130,6 +145,7 @@ describe("PDF extraction API input validation", () => {
     expect(response.status).toBe(422);
     const body = await response.json();
     expect(body.error).toContain("scanned page images");
+    expect(body.imageOnlyPages).toEqual([1]);
     expect(pdfMock.destroyed).toBe(true);
   });
 });
