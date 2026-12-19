@@ -1,12 +1,22 @@
 import { expect, test } from "@playwright/test";
 
-test("loads the fictional workspace and applies security headers", async ({ page, request }) => {
-  const response = await request.get("/");
-  expect(response.ok()).toBeTruthy();
-  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
-  expect(response.headers()["x-frame-options"]).toBe("DENY");
+test("protects the workspace and API routes from unauthenticated requests", async ({ request }) => {
+  const pageResponse = await request.get("/");
+  expect(pageResponse.status()).toBe(401);
+  expect(pageResponse.headers()["www-authenticate"]).toContain("Basic");
 
-  await page.goto("/");
+  const apiResponse = await request.post("/api/answer", {
+    headers: { "content-type": "application/json" },
+    data: { question: "test", documents: [] }
+  });
+  expect(apiResponse.status()).toBe(401);
+});
+
+test("loads the fictional workspace and applies security headers", async ({ page }) => {
+  const response = await page.goto("/");
+  expect(response?.ok()).toBeTruthy();
+  expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response?.headers()["x-frame-options"]).toBe("DENY");
   await expect(page.getByRole("heading", { name: /The truth is in the evidence/i })).toBeVisible();
   await expect(page.getByText("Northbridge Inquiry")).toBeVisible();
   await expect(page.getByText("Evidence files", { exact: true })).toBeVisible();
