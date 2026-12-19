@@ -101,6 +101,25 @@ describe("local workspace storage", () => {
     await expect(loadWorkspace()).resolves.toEqual(withPageWarning);
   });
 
+  it("persists OCR provenance and per-page confidence", async () => {
+    const withOcr = [{
+      ...demoDocuments[0],
+      ocrPages: [2],
+      ocrConfidence: { "2": 87.5 }
+    }];
+    await saveWorkspace(withOcr);
+    await expect(loadWorkspace()).resolves.toEqual(withOcr);
+  });
+
+  it("rejects invalid OCR page and confidence metadata", async () => {
+    await expect(saveWorkspace([{ ...demoDocuments[0], ocrPages: [0] }]))
+      .rejects.toThrow("invalid or exceeds current limits");
+    await expect(saveWorkspace([{ ...demoDocuments[0], ocrConfidence: { "2": 101 } }]))
+      .rejects.toThrow("invalid or exceeds current limits");
+    await expect(saveWorkspace([{ ...demoDocuments[0], ocrConfidence: { "1.5": 50 } }]))
+      .rejects.toThrow("invalid or exceeds current limits");
+  });
+
   it("rejects invalid page-without-text metadata", async () => {
     await expect(saveWorkspace([{
       ...demoDocuments[0],
