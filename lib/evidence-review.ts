@@ -30,7 +30,8 @@ function validTimeMatch(match: RegExpMatchArray | null): match is RegExpMatchArr
 }
 
 function words(text: string): Set<string> {
-  return new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((word) => word.length > 2 && !STOP.has(word)));
+  const normalized = text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  return new Set((normalized.match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 2 && !STOP.has(word)));
 }
 
 function passages(documents: EvidenceDocument[]): Passage[] {
@@ -110,7 +111,8 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
     const b = items[j];
     const shared = [...a.tokens].filter((token) => b.tokens.has(token));
     const alertPair = /\b(alert|alarm)\b/.test(a.text) && /\b(alert|alarm)\b/.test(b.text);
-    const sharedEvent = shared.some((token) => EVENT_WORDS.has(token)) || alertPair;
+    const sharedContext = shared.some((token) => ["sensor", "inspection", "entrance", "panel", "corridor", "maintenance", "visit"].includes(token));
+    const sharedEvent = sharedContext && (shared.some((token) => EVENT_WORDS.has(token)) || alertPair);
 
     const aTime = a.text.match(TIME);
     const bTime = b.text.match(TIME);
