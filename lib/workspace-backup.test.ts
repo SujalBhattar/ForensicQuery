@@ -15,6 +15,11 @@ describe("workspace backup format", () => {
     expect(parseWorkspaceBackup(createWorkspaceBackup(documents))).toEqual(documents);
   });
 
+  it("preserves OCR provenance and confidence in backups", () => {
+    const documents = [{ ...demoDocuments[0], ocrPages: [2], ocrConfidence: { "2": 91 } }];
+    expect(parseWorkspaceBackup(createWorkspaceBackup(documents))).toEqual(documents);
+  });
+
   it("rejects malformed JSON with a clear message", () => {
     expect(() => parseWorkspaceBackup("{")).toThrow("not valid workspace backup JSON");
   });
