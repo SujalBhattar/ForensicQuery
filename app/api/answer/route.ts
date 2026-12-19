@@ -167,9 +167,23 @@ async function synthesize(question: string, hits: EvidenceHit[], allowExternalSy
     });
 
     if (!claims.length) throw new Error("No verifiable claims");
+
+    // Keep the returned claim list aligned with the answer shown in the UI.
+    // Otherwise the answer's 8,000-character cap could hide claims that remain
+    // exposed in the structured response.
+    const visibleClaims: typeof claims = [];
+    let visibleLength = 0;
+    for (const claim of claims) {
+      const nextLength = visibleLength + (visibleClaims.length ? 2 : 0) + claim.text.length;
+      if (nextLength > 8000) break;
+      visibleClaims.push(claim);
+      visibleLength = nextLength;
+    }
+    if (!visibleClaims.length) throw new Error("No claims fit the display limit");
+
     return {
-      answer: buildGroundedAnswer(claims),
-      claims,
+      answer: buildGroundedAnswer(visibleClaims),
+      claims: visibleClaims,
       provider: "gemini-review-required"
     };
   } catch {
