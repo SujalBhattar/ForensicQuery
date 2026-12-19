@@ -21,7 +21,7 @@ export function normalizeEvidenceTerm(input: string): string {
   if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
   if (word.endsWith("statuses") || word.endsWith("buses")) word = word.slice(0, -2);
   else if (/(?:ches|shes|xes|zes|sses)$/.test(word)) word = word.slice(0, -2);
-  else if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) word = word.slice(0, -1);
+  else if (word.length > 3 && word.endsWith("s") && !/(?:ss|us|is)$/.test(word)) word = word.slice(0, -1);
 
   // Only normalize known silent-e verb forms. A blanket "-te" rule incorrectly
   // collapses unrelated words such as "state".
