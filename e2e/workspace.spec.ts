@@ -45,3 +45,15 @@ test("uploads a text source and restores it after reload", async ({ page }) => {
   await expect(page.getByText("browser-e2e-note.txt")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Evidence workspace")).toBeVisible();
 });
+
+test("abstains when the fictional record does not support a question", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Saved on this device")).toBeVisible({ timeout: 10_000 });
+
+  await page.getByPlaceholder("Ask a question across all case files...")
+    .fill("What was the serial number of the underwater telescope?");
+  await page.getByRole("button", { name: /Search evidence/i }).click();
+
+  await expect(page.getByText("Insufficient evidence")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("The record doesn't support a reliable answer yet.")).toBeVisible();
+});
