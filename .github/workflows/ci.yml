@@ -36,6 +36,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser end-to-end tests
         env:
+          NODE_ENV: production
           APP_ACCESS_USER: e2e
           APP_ACCESS_PASSWORD: e2e-only-test-password
         run: npm run test:e2e
