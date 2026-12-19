@@ -59,7 +59,7 @@ export async function extractPdfTextInBrowser(file: File): Promise<ExtractedPdfT
           .filter((item): item is typeof item & { str: string } => "str" in item)
           .map((item) => item.str)
           .join(" ")
-          .replace(/[\\t ]+/g, " ")
+          .replace(/[\t ]+/g, " ")
           .trim();
         if (pageText.length > MAX_PAGE_CHARS || totalChars + pageText.length > MAX_TOTAL_CHARS) {
           throw new Error("The PDF exceeds the current extracted-text limits.");
@@ -74,7 +74,7 @@ export async function extractPdfTextInBrowser(file: File): Promise<ExtractedPdfT
     return {
       pages,
       pagesWithoutText: pages.flatMap((pageText, index) => pageText ? [] : [index + 1]),
-      text: pages.filter(Boolean).join("\\n\\n").trim()
+      text: pages.filter(Boolean).join("\n\n").trim()
     };
   } finally {
     await loadingTask.destroy();
