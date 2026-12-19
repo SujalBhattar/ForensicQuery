@@ -11,6 +11,8 @@ const MAX_DOCUMENTS = 60;
 const MAX_TOTAL_TEXT_CHARS = 1_500_000;
 const MAX_DOCUMENT_TEXT_CHARS = 500_000;
 const MAX_DOCUMENT_PAGES = 250;
+const MAX_CONCURRENT_ANSWER_REQUESTS = 4;
+let activeAnswerRequests = 0;
 
 type GroundedClaim = {
   text: string;
@@ -200,6 +202,10 @@ async function synthesize(question: string, hits: EvidenceHit[], allowExternalSy
 }
 
 export async function POST(request: Request) {
+  if (activeAnswerRequests >= MAX_CONCURRENT_ANSWER_REQUESTS) {
+    return NextResponse.json({ error: "The evidence search service is busy. Please retry shortly." }, { status: 503 });
+  }
+  activeAnswerRequests++;
   try {
     const contentType = request.headers.get("content-type") ?? "";
     if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -254,5 +260,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The request body must contain valid JSON." }, { status: 400 });
     }
     return NextResponse.json({ error: "The question could not be processed. Please try again." }, { status: 500 });
+  } finally {
+    activeAnswerRequests = Math.max(0, activeAnswerRequests - 1);
   }
 }
