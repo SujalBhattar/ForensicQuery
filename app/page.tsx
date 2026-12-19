@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
 import { getEvidenceSearchTerms, normalizeEvidenceTerm, searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
 import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
+import { loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
 
 const suggested = [
   "What is documented about the east service entrance alert?",
@@ -21,6 +22,9 @@ function normalizeAuditTerm(value: string): string {
 
 export default function Home() {
   const [documents, setDocuments] = useState<EvidenceDocument[]>(demoDocuments);
+  const [storageReady, setStorageReady] = useState(false);
+  const [storageStatus, setStorageStatus] = useState<"loading" | "saving" | "saved" | "error">("loading");
+  const [storageMessage, setStorageMessage] = useState("");
   const [question, setQuestion] = useState(suggested[0]);
   const [activeHit, setActiveHit] = useState(0);
   const [compareLeft, setCompareLeft] = useState(0);
@@ -43,6 +47,42 @@ export default function Home() {
   const reviewSignals = evidenceReview.signals;
   const chronology = useMemo(() => buildCaseChronology(documents), [documents]);
   const selectedTimelineEvent = chronology.events.find((event) => event.id === selectedChronologyEvent);
+
+  useEffect(() => {
+    let active = true;
+    loadWorkspace()
+      .then((savedWorkspace) => {
+        if (!active) return;
+        if (savedWorkspace) setDocuments(savedWorkspace);
+        setStorageReady(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setStorageStatus("error");
+        setStorageMessage(error instanceof Error ? error.message : "Local workspace storage is unavailable.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady || storageStatus === "error") return;
+    let active = true;
+    setStorageStatus("saving");
+    saveWorkspace(documents)
+      .then(() => {
+        if (active) {
+          setStorageStatus("saved");
+          setStorageMessage("");
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setStorageStatus("error");
+          setStorageMessage(error instanceof Error ? error.message : "The workspace could not be saved locally.");
+        }
+      });
+    return () => { active = false; };
+  }, [documents, storageReady, storageStatus]);
 
   async function handleFiles(files: FileList | null) {
     if (!files || uploading) return;
@@ -190,7 +230,7 @@ export default function Home() {
             <div className="flex h-9 w-9 items-center justify-center bg-[#783d37] text-[#f7f5ef]"><Fingerprint size={20}/></div>
             <div><div className="text-[13px] font-black tracking-[.19em]">FORENSICQUERY</div><div className="eyebrow mt-1 text-[#85847b]">Evidence intelligence</div></div>
           </div>
-          <div className="hidden items-center gap-6 text-xs text-[#77786f] md:flex"><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#65785a]"/> SESSION WORKSPACE</span><span>FICTIONAL CASE / FQ-001</span></div>
+          <div className="hidden items-center gap-6 text-xs text-[#77786f] md:flex"><span className="flex items-center gap-2"><span className={`h-1.5 w-1.5 rounded-full ${storageStatus === "saved" ? "bg-[#65785a]" : storageStatus === "error" ? "bg-[#b47b36]" : "bg-[#b8a77e]"}`}/>{storageStatus === "saved" ? "SAVED LOCALLY" : storageStatus === "error" ? "LOCAL SAVE ISSUE" : "SAVING WORKSPACE"}</span><span>FICTIONAL CASE / FQ-001</span></div>
           <button className="flex items-center gap-2 border border-[#d9d7ce] px-3 py-2 text-xs font-semibold hover:bg-white"><ShieldCheck size={14}/> Evidence protocol</button>
         </div>
       </header>
@@ -209,6 +249,10 @@ export default function Home() {
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
           <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF up to 12 MB; text, Markdown and CSV up to 2 MB each. Maximum 60 files and 1.5 million extracted characters per workspace.</p>
+          <div className="mt-3 border border-[#d9d7ce] bg-[#f2f0e9] p-3" role="status" aria-live="polite">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#58664f]">{storageStatus === "saved" ? "Saved on this device" : storageStatus === "error" ? "Local storage needs attention" : "Local workspace storage"}</div>
+            <p className="mt-1 text-[10px] leading-relaxed text-[#77786f]">{storageMessage || (storageStatus === "saved" ? "Your evidence is stored in this browser only. It is not uploaded for storage or synced to an account." : storageStatus === "error" ? "Your current session remains available, but changes may not survive a refresh." : "Restoring or saving this workspace in your browser…")}</p>
+          </div>
           <label className="mt-3 flex items-start gap-2 border border-[#d9d7ce] bg-[#f2f0e9] p-3 text-[10px] leading-relaxed text-[#55574f]"><input type="checkbox" className="mt-0.5 accent-[#783d37]" checked={allowExternalSynthesis} onChange={(event) => setAllowExternalSynthesis(event.target.checked)}/><span><strong>Allow external AI synthesis (optional).</strong> When enabled, retrieved excerpts, source labels and locations, and your question are sent to Google Gemini for drafting. Leave this off to use evidence-only processing without Gemini. Do not submit confidential or sensitive records unless you are authorised to share them with that provider.</span></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">Submitting a question sends your session evidence to the application server for retrieval. Gemini receives retrieved excerpts and their source references only when you enable external synthesis.</p>
           {uploading && <p role="status" aria-live="polite" className="mt-2 text-[10px] font-semibold text-[#783d37]">Reading selected evidence…</p>}
