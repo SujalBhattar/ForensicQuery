@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, Download, FilePlus2, FileText, FileUp, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, Download, FilePlus2, FileText, FileUp, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle, X } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
 import { getEvidenceSearchTerms, normalizeEvidenceTerm, searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
@@ -191,6 +191,23 @@ export default function Home() {
     }
   }
 
+  function removeEvidenceDocument(documentId: string) {
+    const documentToRemove = documents.find((document) => document.id === documentId);
+    if (!documentToRemove) return;
+    if (!window.confirm(`Remove "${documentToRemove.title}" from the active workspace? This does not remove exported backup files.`)) return;
+
+    const nextDocuments = documents.filter((document) => document.id !== documentId);
+    setDocuments(nextDocuments);
+    setResult(searchEvidence(question, nextDocuments));
+    setAnswer("");
+    setClaims([]);
+    setProvider("extractive");
+    setActiveHit(0);
+    setSelectedGraphDoc(nextDocuments[0]?.id ?? "");
+    setSelectedChronologyEvent(null);
+    setUploadMessage(`Removed "${documentToRemove.title}" from the workspace. Saving locally…`);
+  }
+
   function resetToDemoWorkspace() {
     if (!window.confirm("This replaces the current local workspace with the fictional Northbridge demo. Export a backup first if you want to keep your current evidence. Continue?")) return;
     setDocuments(demoDocuments);
@@ -309,7 +326,7 @@ export default function Home() {
           </div>
           <div className="mt-6 flex items-center justify-between"><span className="eyebrow text-[#8b887d]">Evidence files</span><span className="text-xs tabular-nums text-[#77786f]">{documents.length.toString().padStart(2,"0")}</span></div>
           <div className="mt-3 space-y-1">
-            {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start gap-2.5 px-2 py-2.5 hover:bg-[#f2f0e9]"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div></div></div>)}
+            {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start justify-between gap-2 px-2 py-2.5 hover:bg-[#f2f0e9]"><div className="flex min-w-0 items-start gap-2.5"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div></div></div><button type="button" onClick={() => removeEvidenceDocument(doc.id)} aria-label={`Remove ${doc.title} from workspace`} title="Remove from workspace" className="shrink-0 p-1 text-[#9a9588] hover:bg-white hover:text-[#783d37]"><X size={12}/></button></div>)}
           </div>
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
           <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading || !workspaceReady} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
