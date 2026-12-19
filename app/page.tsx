@@ -14,6 +14,15 @@ const suggested = [
   "Do the records identify who was associated with the alert?"
 ];
 
+function normalizeAuditTerm(value: string): string {
+  if (value.length > 5 && value.endsWith("ies")) return value.slice(0, -3) + "y";
+  if (value.length > 5 && value.endsWith("ing")) return value.slice(0, -3);
+  if (value.length > 4 && value.endsWith("ed")) return value.slice(0, -2);
+  if (value.length > 4 && value.endsWith("es")) return value.slice(0, -2);
+  if (value.length > 3 && value.endsWith("s")) return value.slice(0, -1);
+  return value;
+}
+
 export default function Home() {
   const [documents, setDocuments] = useState<EvidenceDocument[]>(demoDocuments);
   const [question, setQuestion] = useState(suggested[0]);
@@ -108,11 +117,11 @@ export default function Home() {
     : "";
   const qualityTerms = [...new Set((result.question.toLowerCase().match(/[a-z0-9]+/g) ?? [])
     .filter((term) => term.length > 2 && !["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","show","tell","please","according","record","records","document","documents","evidence","case","file","files"].includes(term)))];
-  const corpusText = documents.map((doc) => doc.text).join(" ").toLowerCase();
-  const retrievedText = result.hits.map((hit) => hit.excerpt).join(" ").toLowerCase();
-  const termsInRetrieved = qualityTerms.filter((term) => retrievedText.includes(term));
-  const termsNotFound = qualityTerms.filter((term) => !corpusText.includes(term));
-  const termsOutsideHits = qualityTerms.filter((term) => corpusText.includes(term) && !retrievedText.includes(term));
+  const corpusTerms = new Set((documents.map((doc) => doc.text).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
+  const retrievedTerms = new Set((result.hits.map((hit) => hit.excerpt).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
+  const termsInRetrieved = qualityTerms.filter((term) => retrievedTerms.has(normalizeAuditTerm(term)));
+  const termsNotFound = qualityTerms.filter((term) => !corpusTerms.has(normalizeAuditTerm(term)));
+  const termsOutsideHits = qualityTerms.filter((term) => corpusTerms.has(normalizeAuditTerm(term)) && !retrievedTerms.has(normalizeAuditTerm(term)));
   const matchedSourceCount = new Set(result.hits.map((hit) => hit.document.id)).size;
   const topLexicalMatch = result.hits[0]?.score ?? 0;
 
@@ -341,7 +350,7 @@ export default function Home() {
                 <h2 className="serif mt-3 text-2xl">What the record covers.</h2>
                 <p className="mt-1 text-[11px] leading-5 text-[#77786f]">A transparent view of retrieval coverage, not a verdict on accuracy or truth.</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{matchedSourceCount}<span className="text-sm text-[#9a9588]">/{documents.length}</span></div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Sources retrieved</div></div>
+                  <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{matchedSourceCount}<span className="text-sm text-[#9a9588]">/{documents.length}</span></div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Sources with passages</div></div>
                   <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{Math.round(topLexicalMatch * 100)}<span className="text-sm text-[#9a9588]">%</span></div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Top lexical match</div></div>
                   <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{termsInRetrieved.length}<span className="text-sm text-[#9a9588]">/{qualityTerms.length}</span></div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Query terms in hits</div></div>
                   <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{reviewSignals.length}</div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Workspace flags</div></div>
@@ -349,9 +358,9 @@ export default function Home() {
                 <div className="mt-4 space-y-3 border-t border-[#e3e1d8] pt-3">
                   <div><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-[#58664f]">Located in retrieved passages</span><span className="text-[10px] tabular-nums text-[#77786f]">{termsInRetrieved.length}</span></div><div className="mt-2 flex flex-wrap gap-1.5">{termsInRetrieved.length ? termsInRetrieved.map((term) => <span key={term} className="border border-[#d5ddcf] bg-[#eef1e9] px-2 py-1 text-[10px] text-[#58664f]">{term}</span>) : <span className="text-[10px] text-[#8b887d]">No key query terms matched yet.</span>}</div></div>
                   <div><div className="text-[10px] font-bold uppercase tracking-wider text-[#8b642f]">In files, outside retrieved passages</div><div className="mt-2 flex flex-wrap gap-1.5">{termsOutsideHits.length ? termsOutsideHits.map((term) => <span key={term} className="border border-[#e2d5bf] bg-[#f6f0e5] px-2 py-1 text-[10px] text-[#8b642f]">{term}</span>) : <span className="text-[10px] text-[#8b887d]">None detected.</span>}</div></div>
-                  <div><div className="text-[10px] font-bold uppercase tracking-wider text-[#8b642f]">Not found in indexed text</div><div className="mt-2 flex flex-wrap gap-1.5">{termsNotFound.length ? termsNotFound.map((term) => <span key={term} className="border border-[#e2d5bf] bg-[#f6f0e5] px-2 py-1 text-[10px] text-[#8b642f]">{term}</span>) : <span className="text-[10px] text-[#8b887d]">All extracted query terms appear somewhere in the indexed text.</span>}</div></div>
+                  <div><div className="text-[10px] font-bold uppercase tracking-wider text-[#8b642f]">No lexical match in indexed text</div><div className="mt-2 flex flex-wrap gap-1.5">{termsNotFound.length ? termsNotFound.map((term) => <span key={term} className="border border-[#e2d5bf] bg-[#f6f0e5] px-2 py-1 text-[10px] text-[#8b642f]">{term}</span>) : <span className="text-[10px] text-[#8b887d]">All extracted query terms appear somewhere in the indexed text.</span>}</div></div>
                 </div>
-                <div className="mt-4 border-t border-[#e3e1d8] pt-3 text-[10px] leading-5 text-[#8b887d]">Review flags are heuristic prompts to inspect source pairs. They are not confirmed contradictions. Lexical match is not calibrated confidence, corroboration, or proof.</div>
+                <div className="mt-4 border-t border-[#e3e1d8] pt-3 text-[10px] leading-5 text-[#8b887d]">Term coverage uses conservative word-form normalization (for example, “documented” can match “document”). “No lexical match” means no matching word form was found, not that the underlying concept or event is absent. Review flags are heuristic prompts, not confirmed contradictions. Lexical relevance is not calibrated confidence, corroboration, or proof.</div>
               </div>
               <div className="border border-[#d9d7ce] bg-[#eae8e0] p-5">
                 <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Evidence protocol</div><ShieldCheck size={16} className="text-[#58664f]"/></div>
