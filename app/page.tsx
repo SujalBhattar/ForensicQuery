@@ -24,7 +24,8 @@ export default function Home() {
   const [result, setResult] = useState<QueryResult>(() => searchEvidence(suggested[0], demoDocuments));
   const [showAll, setShowAll] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const uploadCount = documents.filter((doc) => doc.source === "upload").length;\n  const reviewSignals = detectEvidenceReviewSignals(documents);
+  const uploadCount = documents.filter((doc) => doc.source === "upload").length;
+  const reviewSignals = detectEvidenceReviewSignals(documents);
 
   async function handleFiles(files: FileList | null) {
     if (!files) return;
