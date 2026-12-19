@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import pdf from "pdf-parse";
 import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/request-body";
+import { hasPdfHeader } from "@/lib/pdf-validation";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,9 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    if (!hasPdfHeader(buffer)) {
+      return NextResponse.json({ error: "The uploaded file does not have a valid PDF header." }, { status: 415 });
+    }
     const pageTexts: string[] = [];
     let totalChars = 0;
     const parsed = await pdf(buffer, {
