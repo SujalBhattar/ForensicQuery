@@ -63,6 +63,7 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | WS-03 | A saved workspace with duplicate IDs, malformed page metadata, or over-limit text. | Restore fails with a bounded message and does not overwrite or silently discard the saved value. |
 | WS-04 | Browser storage is unavailable or quota is exceeded. | The active session remains usable and the UI reports that local persistence is unavailable. |
 | WS-05 | A user opens the app in another browser profile or device. | The workspace is not expected to sync; local storage is scoped to the original browser profile. |
+| WS-06 | A versioned JSON backup is exported and imported; a malformed or unsupported backup is selected. | Valid backups restore all page text after confirmation; invalid backups are rejected without replacing the active workspace. |
 
 ## 7. Untrusted document content
 
@@ -90,6 +91,7 @@ A release candidate should not be described as verified until:
 - [ ] The page-2 citation case is manually checked in the browser.
 - [ ] At least one valid PDF and one malformed/unsupported file are tested.
 - [ ] Local IndexedDB persistence restores a saved workspace and reports storage failures without silently discarding evidence.
+- [ ] Exported JSON backups can be imported after confirmation; malformed backups do not replace the active workspace.
 - [ ] The Gemini path is tested only when a safe test key is available; otherwise record it as unverified.
 - [ ] The UI distinguishes source excerpts from model-generated interpretation and heuristic signals.
 - [ ] No test uses real personal, confidential, or investigative records.
