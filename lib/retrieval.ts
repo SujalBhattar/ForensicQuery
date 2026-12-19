@@ -48,9 +48,11 @@ function splitLongPassage(value: string): string[] {
 
 function splitPassages(text: string): string[] {
   return text
-    .split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z0-9])/)
+    // Keep timestamp-led log rows independently traceable even when a text
+    // export separates them with only a single newline.
+    .split(/\n{2,}|(?<=\n)(?=\s*\d{1,2}:\d{2}\b)|(?<=[.!?])\s+(?=[A-Z0-9])/)
     .map((part) => part.replace(/\s+/g, " ").trim())
-    .filter((part) => part.length > 20)
+    .filter((part) => /[a-z0-9]/i.test(part))
     .flatMap(splitLongPassage);
 }
 
