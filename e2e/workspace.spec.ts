@@ -9,7 +9,7 @@ test("loads the fictional workspace and applies security headers", async ({ page
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /The truth is in the evidence/i })).toBeVisible();
   await expect(page.getByText("Northbridge Inquiry")).toBeVisible();
-  await expect(page.getByText("Evidence files")).toBeVisible();
+  await expect(page.getByText("Evidence files", { exact: true })).toBeVisible();
   await expect(page.getByText("Saved on this device")).toBeVisible({ timeout: 10_000 });
 });
 
