@@ -88,9 +88,9 @@ function validateDocuments(value: unknown): { documents?: EvidenceDocument[]; er
   return { documents };
 }
 
-async function synthesize(question: string, hits: EvidenceHit[]) {
+async function synthesize(question: string, hits: EvidenceHit[], allowExternalSynthesis: boolean) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!apiKey || !allowExternalSynthesis) {
     return { answer: buildExtractiveAnswer(hits), claims: fallbackClaims(hits), provider: "extractive" };
   }
 
@@ -205,7 +205,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const synthesis = await synthesize(question, result.hits);
+    const synthesis = await synthesize(question, result.hits, body.allowExternalSynthesis === true);
     return NextResponse.json({ ...result, ...synthesis });
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) {
