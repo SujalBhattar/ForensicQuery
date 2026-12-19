@@ -182,9 +182,9 @@ export default function Home() {
         const nextDocuments = [...documents, ...additions];
         setDocuments(nextDocuments);
         setQuestion("Summarise the newly uploaded evidence");
-        const partialOcr = additions.filter((document) => document.pagesWithoutText?.length);
-        const ocrNote = partialOcr.length
-          ? ` No selectable text was found on ${partialOcr.map((document) => `${document.title}: page(s) ${document.pagesWithoutText?.join(", ")}`).join("; ")}.`
+        const partialTextDocs = additions.filter((document) => document.pagesWithoutText?.length);
+        const ocrNote = partialTextDocs.length
+          ? ` No selectable text was found on ${partialTextDocs.map((document) => `${document.title}: page(s) ${document.pagesWithoutText?.join(", ")}`).join("; ")}.`
           : "";
         setUploadMessage(errors.length
           ? `Added ${additions.length} file(s). ${errors.length} file(s) could not be added: ${errors.join(" ")}${ocrNote}`
