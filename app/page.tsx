@@ -110,7 +110,6 @@ export default function Home() {
     .filter((term) => term.length > 2 && !["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","show","tell","please","according","record","records","document","documents","evidence","case","file","files"].includes(term)))];
   const corpusText = documents.map((doc) => doc.text).join(" ").toLowerCase();
   const retrievedText = result.hits.map((hit) => hit.excerpt).join(" ").toLowerCase();
-  const termsInCorpus = qualityTerms.filter((term) => corpusText.includes(term));
   const termsInRetrieved = qualityTerms.filter((term) => retrievedText.includes(term));
   const termsNotFound = qualityTerms.filter((term) => !corpusText.includes(term));
   const termsOutsideHits = qualityTerms.filter((term) => corpusText.includes(term) && !retrievedText.includes(term));
@@ -338,14 +337,14 @@ export default function Home() {
 
             <aside className="space-y-7">
               <div className="border border-[#c9c6ba] bg-[#f8f7f2] p-5">
-                <div className="flex items-center justify-between gap-3"><div className="eyebrow text-[#783d37]">Evidence quality / live audit</div><span className="text-[9px] font-bold uppercase tracking-wider text-[#8b887d]">Query-level</span></div>
+                <div className="flex items-center justify-between gap-3"><div className="eyebrow text-[#783d37]">Evidence quality / live audit</div><span className="text-[9px] font-bold uppercase tracking-wider text-[#8b887d]">Live audit</span></div>
                 <h2 className="serif mt-3 text-2xl">What the record covers.</h2>
                 <p className="mt-1 text-[11px] leading-5 text-[#77786f]">A transparent view of retrieval coverage, not a verdict on accuracy or truth.</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{matchedSourceCount}<span className="text-sm text-[#9a9588]">/{documents.length}</span></div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Sources retrieved</div></div>
                   <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{Math.round(topLexicalMatch * 100)}<span className="text-sm text-[#9a9588]">%</span></div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Top lexical match</div></div>
                   <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{termsInRetrieved.length}<span className="text-sm text-[#9a9588]">/{qualityTerms.length}</span></div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Query terms in hits</div></div>
-                  <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{reviewSignals.length}</div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Review flags</div></div>
+                  <div className="border border-[#e1ded4] bg-[#f2f0e9] p-3"><div className="text-2xl font-semibold tabular-nums">{reviewSignals.length}</div><div className="mt-1 text-[9px] uppercase tracking-wider text-[#77786f]">Workspace flags</div></div>
                 </div>
                 <div className="mt-4 space-y-3 border-t border-[#e3e1d8] pt-3">
                   <div><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-[#58664f]">Located in retrieved passages</span><span className="text-[10px] tabular-nums text-[#77786f]">{termsInRetrieved.length}</span></div><div className="mt-2 flex flex-wrap gap-1.5">{termsInRetrieved.length ? termsInRetrieved.map((term) => <span key={term} className="border border-[#d5ddcf] bg-[#eef1e9] px-2 py-1 text-[10px] text-[#58664f]">{term}</span>) : <span className="text-[10px] text-[#8b887d]">No key query terms matched yet.</span>}</div></div>
