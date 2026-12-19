@@ -135,6 +135,41 @@ describe("answer API external synthesis consent", () => {
   });
 
 
+  it("keeps structured claims aligned with the visible answer limit", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const generatedClaims = Array.from({ length: 12 }, (_, index) => ({
+      text: `Claim ${index + 1}: ${"evidence ".repeat(130)}`,
+      refs: ["E1"]
+    }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{ text: JSON.stringify({ claims: generatedClaims }) }]
+          }
+        }]
+      }), { status: 200, headers: { "content-type": "application/json" } })
+    );
+
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        question: "Was the sensor inspection completed on 14 October?",
+        allowExternalSynthesis: true,
+        documents: demoDocuments
+      })
+    });
+
+    const response = await POST(request);
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload.answer.length).toBeLessThanOrEqual(8000);
+    expect(payload.claims.length).toBeLessThan(generatedClaims.length);
+    expect(payload.answer).toBe(payload.claims.map((claim: { text: string }) => claim.text).join("\\n\\n"));
+  });
+
   it("falls back when Gemini cites only unknown evidence references", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
