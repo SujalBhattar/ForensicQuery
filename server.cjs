@@ -1,0 +1,63 @@
+const { createHash, timingSafeEqual } = require("node:crypto");
+const { createServer } = require("node:http");
+const next = require("next");
+
+const hostname = process.env.HOSTNAME || "0.0.0.0";
+const port = Number.parseInt(process.env.PORT || "3000", 10);
+const username = process.env.APP_ACCESS_USER || "";
+const password = process.env.APP_ACCESS_PASSWORD || "";
+const maxCredentialLength = 256;
+
+function credentialDigest(value) {
+  return createHash("sha256").update(value, "utf8").digest();
+}
+
+function authorized(request) {
+  const header = request.headers.authorization || "";
+  const match = /^Basic\s+([A-Za-z0-9+/]+={0,2})$/i.exec(header);
+  if (!match) return false;
+  try {
+    const decoded = Buffer.from(match[1], "base64").toString("utf8");
+    const separator = decoded.indexOf(":");
+    if (separator < 1) return false;
+    const suppliedUser = decoded.slice(0, separator);
+    const suppliedPassword = decoded.slice(separator + 1);
+    if (suppliedUser.length > maxCredentialLength || suppliedPassword.length > maxCredentialLength) return false;
+    return timingSafeEqual(credentialDigest(suppliedUser), credentialDigest(username)) &&
+      timingSafeEqual(credentialDigest(suppliedPassword), credentialDigest(password));
+  } catch {
+    return false;
+  }
+}
+
+async function main() {
+  if (!username || username.length > maxCredentialLength || password.length < 16 || password.length > maxCredentialLength) {
+    throw new Error("Set APP_ACCESS_USER and a 16-256 character APP_ACCESS_PASSWORD before starting the production server.");
+  }
+
+  const app = next({ dev: false, hostname, port });
+  await app.prepare();
+  const handle = app.getRequestHandler();
+
+  createServer((request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    if (!authorized(request)) {
+      response.writeHead(401, { "WWW-Authenticate": 'Basic realm="ForensicQuery", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
+      response.end("Authentication required.");
+      return;
+    }
+    void handle(request, response).catch((error) => {
+      console.error("Request handling failed", error);
+      if (!response.headersSent) response.writeHead(500);
+      response.end("Internal server error.");
+    });
+  }).listen(port, hostname, () => {
+    console.log("ForensicQuery listening on http://" + hostname + ":" + port);
+  });
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
