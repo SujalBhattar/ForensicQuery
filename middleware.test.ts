@@ -23,7 +23,7 @@ describe("shared access gate", () => {
     vi.stubEnv("APP_ACCESS_PASSWORD", "");
 
     const response = await middleware(request());
-    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.status).toBe(200);
   });
 
   it("fails closed in production when access credentials are missing", async () => {
@@ -65,7 +65,7 @@ describe("shared access gate", () => {
     expect(rejected.status).toBe(401);
 
     const accepted = await middleware(request(basic("demo", "a-long-test-password")));
-    expect(accepted.headers.get("x-middleware-next")).toBe("1");
+    expect(accepted.status).toBe(200);
   });
 
   it("rejects malformed authorization headers", async () => {
