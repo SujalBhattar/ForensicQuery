@@ -77,7 +77,7 @@ GEMINI_API_KEY=your_google_ai_studio_key
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-Never commit `.env.local` or expose the API key in client-side code. Without the key, ForensicQuery remains usable in extractive mode. For a production deployment on a Node.js host, run the custom `server.cjs` entry point behind an HTTPS reverse proxy, configure `BIND_HOST` if the container requires a specific interface, and set `APP_ACCESS_USER` plus a unique `APP_ACCESS_PASSWORD` of at least 16 characters in the host secret manager. The custom server is not a serverless/Vercel deployment target.
+Never commit `.env.local` or expose the API key in client-side code. Without the key, ForensicQuery remains usable in extractive mode. For a production deployment on a Node.js host, run the custom `server.cjs` entry point behind an HTTPS reverse proxy, configure `BIND_HOST` if the container requires a specific interface, and set `TRUST_PROXY=true` only when that proxy overwrites `X-Forwarded-For` and `X-Forwarded-Proto`. Also set `APP_ACCESS_USER` plus a unique `APP_ACCESS_PASSWORD` of at least 16 characters in the host secret manager. The custom server is not a serverless/Vercel deployment target.
 
 ## Current limitations
 
