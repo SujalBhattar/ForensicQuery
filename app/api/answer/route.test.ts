@@ -167,7 +167,7 @@ describe("answer API external synthesis consent", () => {
     expect(response.status).toBe(200);
     expect(payload.answer.length).toBeLessThanOrEqual(8000);
     expect(payload.claims.length).toBeLessThan(generatedClaims.length);
-    expect(payload.answer).toBe(payload.claims.map((claim: { text: string }) => claim.text).join("\\n\\n"));
+    expect(payload.answer).toBe(payload.claims.map((claim: { text: string }) => claim.text).join("\n\n"));
   });
 
   it("falls back when Gemini cites only unknown evidence references", async () => {
