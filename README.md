@@ -32,7 +32,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 - Automatic local-only workspace persistence with bounded schema validation, versioned JSON backup export/import, per-source removal, and a confirmed reset to the fictional demo; no account sync or server-side evidence database.
 - Passage-level retrieval with Unicode-aware term normalization and inverse-document-frequency weighting.
 - Deterministic evidence sufficiency threshold and abstention. Evidence-review candidate analysis is bounded to keep large workspaces responsive; a truncation notice appears when the analysis cap is reached.
-- Optional Gemini grounded synthesis with citation-reference validation and explicit user opt-in.
+- Optional Gemini grounded synthesis with reference validation, a conservative lexical-anchor check between each generated claim and its cited excerpts, and explicit user opt-in. This check is not a semantic entailment proof; generated claims still require human review.
 - Extractive fallback when external synthesis is not enabled, no API key is configured, or synthesis fails.
 - Fictional Northbridge demonstration case.
 - Vitest unit and API tests covering retrieval, a 148-document synthetic retrieval benchmark with unrelated and domain-adjacent decoys, chronology, evidence-review signals, request validation, PDF extraction, local workspace persistence, backup validation, and grounded synthesis.
@@ -77,7 +77,7 @@ GEMINI_API_KEY=your_google_ai_studio_key
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-Never commit `.env.local` or expose the API key in client-side code. Without the key, ForensicQuery remains usable in extractive mode. For a production deployment, also configure `APP_ACCESS_USER` and a unique `APP_ACCESS_PASSWORD` of at least 16 characters in the host secret manager.
+Never commit `.env.local` or expose the API key in client-side code. Without the key, ForensicQuery remains usable in extractive mode. For a production deployment on a Node.js host, run the custom `server.cjs` entry point behind an HTTPS reverse proxy, configure `BIND_HOST` if the container requires a specific interface, and set `APP_ACCESS_USER` plus a unique `APP_ACCESS_PASSWORD` of at least 16 characters in the host secret manager. The custom server is not a serverless/Vercel deployment target.
 
 ## Current limitations
 
