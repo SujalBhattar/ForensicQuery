@@ -60,7 +60,7 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
       bucket.push(index);
       byEventToken.set(token, bucket);
     }
-    if (/\\b(alert|alarm)\\b/.test(item.text)) alertItems.push(index);
+    if (/\b(alert|alarm)\b/.test(item.text)) alertItems.push(index);
   }
 
   function addPairs(indices: number[]) {
@@ -81,7 +81,7 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
     const a = items[i];
     const b = items[j];
     const shared = [...a.tokens].filter((token) => b.tokens.has(token));
-    const alertPair = /\\b(alert|alarm)\\b/.test(a.text) && /\\b(alert|alarm)\\b/.test(b.text);
+    const alertPair = /\b(alert|alarm)\b/.test(a.text) && /\b(alert|alarm)\b/.test(b.text);
     const sharedEvent = shared.some((token) => EVENT_WORDS.has(token)) || alertPair;
 
     const aTime = a.text.match(TIME);
@@ -103,10 +103,10 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
     }
 
     const sameSubject = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
-    const aPending = /\\b(pending|scheduled|awaiting)\\b/.test(a.text);
-    const bPending = /\\b(pending|scheduled|awaiting)\\b/.test(b.text);
-    const completionPattern = /\\b(completed|complete|finished|signed off)\\b/;
-    const negatedCompletionPattern = /\\b(?:not|never)\\s+(?:(?:yet|been)\\s+)*(?:completed|complete|finished|signed off)\\b|\\bno\\s+completion\\b/;
+    const aPending = /\b(pending|scheduled|awaiting)\b/.test(a.text);
+    const bPending = /\b(pending|scheduled|awaiting)\b/.test(b.text);
+    const completionPattern = /\b(completed|complete|finished|signed off)\b/;
+    const negatedCompletionPattern = /\b(?:not|never)\s+(?:(?:yet|been)\s+)*(?:completed|complete|finished|signed off)\b|\bno\s+completion\b/;
     const aComplete = completionPattern.test(a.text) && !negatedCompletionPattern.test(a.text);
     const bComplete = completionPattern.test(b.text) && !negatedCompletionPattern.test(b.text);
     if (sameSubject && ((aPending && bComplete) || (bPending && aComplete))) {
