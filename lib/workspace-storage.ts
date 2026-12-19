@@ -42,12 +42,12 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
   ) return false;
 
   if (document.pageTexts !== undefined) {
-    if (
-      !Array.isArray(document.pageTexts) ||
-      document.pageTexts.length !== document.pages ||
-      document.pageTexts.some((page) => typeof page !== "string" || page.length > MAX_DOCUMENT_CHARS)
-    ) return false;
-    return document.pageTexts.reduce((sum, page) => sum + page.length, 0) <= MAX_DOCUMENT_CHARS;
+    if (!Array.isArray(document.pageTexts) || document.pageTexts.length !== document.pages) return false;
+    const pages: unknown[] = Array.from(document.pageTexts);
+    if (!pages.every((page): page is string => typeof page === "string" && page.length <= MAX_DOCUMENT_CHARS)) {
+      return false;
+    }
+    return pages.reduce((sum, page) => sum + page.length, 0) <= MAX_DOCUMENT_CHARS;
   }
 
   return document.text.length <= MAX_DOCUMENT_CHARS;
