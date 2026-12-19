@@ -27,7 +27,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 ## Current implementation
 
 - Next.js 15, React 19, TypeScript, Tailwind CSS.
-- PDF text extraction with page-aware locations.
+- PDF text extraction using the `pdf-parse` 2.x API, with page-by-page processing, page-aware locations, parser cleanup, and per-page/aggregate text limits.
 - TXT, Markdown, and CSV ingestion.
 - Passage-level retrieval with term normalization and inverse-document-frequency weighting.
 - Deterministic evidence sufficiency threshold and abstention.
@@ -64,7 +64,7 @@ Never commit `.env.local` or expose the API key in client-side code. Without the
 
 ## Current limitations
 
-- PDF extraction handles selectable text; scanned-image OCR is not yet implemented.
+- PDF extraction handles selectable text; image-only scanned PDFs are identified with a clear response, but OCR is not yet implemented.
 - Uploaded evidence is session-only and is not persisted to a database.
 - Authentication and deployment-grade per-user rate limiting are not implemented. Add platform-level access controls and a shared-store or edge rate limiter before exposing a Gemini-enabled instance to untrusted public traffic. The Gemini opt-in is a user-interface consent signal, not an access-control mechanism; direct API callers can request synthesis.
 - Retrieval is lexical with lightweight term normalization, not a trained forensic model.
