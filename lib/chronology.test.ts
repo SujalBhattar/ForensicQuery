@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildCaseChronology } from "./chronology";
 import type { EvidenceDocument } from "./types";
 
-const document = (text: string, date = "14 Oct 2026"): EvidenceDocument => ({
-  id: "TEST-001",
+const document = (text: string, date = "14 Oct 2026", id = "TEST-001"): EvidenceDocument => ({
+  id,
   title: "Test record",
   kind: "Log",
   date,
@@ -60,4 +60,22 @@ describe("case chronology", () => {
     expect(result.events[1].sourceDate).toBe("date unavailable");
   });
 
+});
+
+describe("chronology time ordering", () => {
+  it("interprets AM and PM when ordering events", () => {
+    const result = buildCaseChronology([
+      document("The alert was recorded at 7:42 PM."),
+      document("The alert was recorded at 9:05 AM.")
+    ]);
+    expect(result.events.map((event) => event.timeLabel)).toEqual(["9:05 AM", "7:42 PM"]);
+  });
+
+  it("keeps undated sources grouped instead of interleaving their clock times", () => {
+    const result = buildCaseChronology([
+      document("The alert was recorded at 8:00.", "Date unavailable", "A"),
+      document("The alert was recorded at 7:00.", "Date unavailable", "B")
+    ]);
+    expect(result.events.map((event) => event.sourceId)).toEqual(["A", "B"]);
+  });
 });
