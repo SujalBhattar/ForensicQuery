@@ -28,7 +28,7 @@ This document records trust boundaries and controls verified or still requiring 
 ## Controls implemented in the API
 
 - The answer endpoint enforces a streamed 8 MiB request-body ceiling before JSON parsing. It validates document shape, unique IDs, page metadata, per-document text, aggregate text, and document count before retrieval.
-- The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, page count, and extracted-text limits.
+- The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, a `%PDF-` signature within the first 1,024 bytes, page count, and extracted-text limits.
 - PDF extraction is capped at 250 pages and 1.5 million extracted characters, with a 500,000-character per-page ceiling.
 - Gemini model names are restricted to a conservative identifier character set before being placed in the request URL; the API key is transmitted separately in the `x-goog-api-key` header.
 - Gemini claims are accepted only when they reference evidence IDs supplied to that model call. Each accepted claim is returned with the exact source ID, location, and excerpt used for human inspection. This validates reference membership, not semantic entailment.
