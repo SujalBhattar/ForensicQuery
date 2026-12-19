@@ -35,7 +35,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 - Optional Gemini grounded synthesis with citation-reference validation and explicit user opt-in.
 - Extractive fallback when external synthesis is not enabled, no API key is configured, or synthesis fails.
 - Fictional Northbridge demonstration case.
-- Vitest unit and API tests covering retrieval, chronology, evidence-review signals, request validation, PDF extraction, and grounded synthesis.
+- Vitest unit and API tests covering retrieval, a synthetic noisy-corpus ranking benchmark, chronology, evidence-review signals, request validation, PDF extraction, local workspace persistence, backup validation, and grounded synthesis.
 
 ## Local development
 
