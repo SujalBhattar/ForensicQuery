@@ -9,7 +9,7 @@ import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
 import { clearWorkspace, loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
 import { createWorkspaceBackup, parseWorkspaceBackup } from "@/lib/workspace-backup";
-import { recognizeScannedPdfPages } from "@/lib/browser-ocr";
+import { extractPdfTextInBrowser, recognizeScannedPdfPages } from "@/lib/browser-ocr";
 import { mergeOcrPageResults } from "@/lib/ocr-results";
 
 const suggested = [
@@ -146,19 +146,12 @@ export default function Home() {
               errors.push(`${file.name}: PDF exceeds the 12 MB limit.`);
               continue;
             }
-            const body = new FormData();
-            body.append("file", file);
-            const response = await fetch("/api/extract", { method: "POST", body });
-            const extracted = await response.json().catch(() => ({})) as { text?: string; pages?: string[]; pagesWithoutText?: number[]; error?: string };
-            const scannedOnlyResponse = response.status === 422 && Boolean(extracted.pagesWithoutText?.length) && Array.isArray(extracted.pages);
-            if (!response.ok && !scannedOnlyResponse) {
-              errors.push(`${file.name}: ${extracted.error || "PDF extraction failed."}${extracted.pagesWithoutText?.length ? ` No selectable text on page(s) ${extracted.pagesWithoutText.join(", ")}.` : ""}`);
-              continue;
-            }
-            text = extracted.text ?? "";
+            setOcrStatus(`Reading ${file.name} locally in your browser…`);
+            const extracted = await extractPdfTextInBrowser(file);
+            text = extracted.text;
             pageTexts = extracted.pages;
-            pagesWithoutText = extracted.pagesWithoutText?.length ? extracted.pagesWithoutText : undefined;
-
+            pagesWithoutText = extracted.pagesWithoutText.length ? extracted.pagesWithoutText : undefined;
+            setOcrStatus("");
             if (pagesWithoutText?.length && pageTexts) {
               try {
                 setOcrStatus(`Running private, in-browser OCR for ${file.name}…`);
