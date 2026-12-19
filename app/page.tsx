@@ -200,8 +200,8 @@ export default function Home() {
 
   async function importWorkspaceBackup(file: File | null) {
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) {
-      setUploadMessage("The backup file exceeds the 8 MB import limit.");
+    if (file.size > 12 * 1024 * 1024) {
+      setUploadMessage("The backup file exceeds the 12 MB import limit.");
       return;
     }
     if (!window.confirm("Importing this backup replaces the current workspace. Continue?")) return;
