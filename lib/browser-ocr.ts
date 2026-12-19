@@ -44,7 +44,6 @@ export async function recognizeScannedPdfPages(
     throw new Error("The PDF contains an invalid page reference for OCR.");
   }
 
-  const pdfjs = await import("pdfjs-dist");
   if (!workerConfigured) {
     GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
     workerConfigured = true;
