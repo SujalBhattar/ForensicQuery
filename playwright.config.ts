@@ -11,6 +11,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL,
+    httpCredentials: { username: "e2e", password: "e2e-only-test-password" },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...devices["Desktop Chrome"]
@@ -19,6 +20,7 @@ export default defineConfig({
     command: "npm run start",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000
+    timeout: 30_000,
+    env: { APP_ACCESS_USER: "e2e", APP_ACCESS_PASSWORD: "e2e-only-test-password" }
   }
 });
