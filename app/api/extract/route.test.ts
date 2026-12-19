@@ -43,6 +43,24 @@ beforeEach(() => {
 });
 
 describe("PDF extraction API input validation", () => {
+  it("rejects an oversized multipart request from Content-Length before parsing it", async () => {
+    const request = new Request("http://localhost/api/extract", {
+      method: "POST",
+      headers: {
+        "content-type": "multipart/form-data; boundary=test-boundary",
+        "content-length": String(12 * 1024 * 1024 + 256 * 1024 + 1)
+      },
+      body: "--test-boundary--"
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      error: "The upload exceeds the current size or extraction limits."
+    });
+    expect(pdfMock.destroyed).toBe(false);
+  });
+
   it("rejects non-multipart uploads", async () => {
     const request = new Request("http://localhost/api/extract", {
       method: "POST",
