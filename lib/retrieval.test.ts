@@ -52,11 +52,16 @@ describe("ForensicQuery evidence retrieval", () => {
       date: "14 Oct",
       pages: 1,
       source: "upload" as const,
-      text: "The north sensor inspection remained pending.\\n\\nThe west gate inspection was completed and signed."
+      text: "The north sensor inspection remained pending. The west gate inspection was completed and signed.\n\nThe south door inspection is awaiting review."
     };
     const result = searchEvidence("sensor inspection pending", [document]);
     expect(result.hits.length).toBeGreaterThan(0);
-    expect(result.hits.every((hit) => !(hit.excerpt.includes("north sensor") && hit.excerpt.includes("west gate")))).toBe(true);
+    expect(result.hits.every((hit) => {
+      const hasNorth = hit.excerpt.includes("north sensor");
+      const hasWest = hit.excerpt.includes("west gate");
+      const hasSouth = hit.excerpt.includes("south door");
+      return Number(hasNorth) + Number(hasWest) + Number(hasSouth) <= 1;
+    })).toBe(true);
   });
 
   it("does not invent a narrative in extractive fallback mode", () => {
