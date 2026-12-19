@@ -74,7 +74,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
               location,
               timeLabel: label,
               sortMinutes: minutes(first),
-              sortDate: Number.isNaN(Date.parse(doc.date)) ? 0 : Date.parse(doc.date),
+              sortDate: Number.isNaN(Date.parse(doc.date)) ? Number.MAX_SAFE_INTEGER : Date.parse(doc.date),
               uncertain: Boolean(second) || /unclear|approximately/i.test(excerpt),
               title: eventTitle(excerpt),
               excerpt
