@@ -4,8 +4,8 @@
 
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-html { background: #f2f0e9; }
-body { margin: 0; background: #f2f0e9; color: #20221f; font-family: Arial, Helvetica, sans-serif; }
+html { background: #f2f0e9; overflow-x: hidden; }
+body { margin: 0; max-width: 100%; overflow-x: hidden; background: #f2f0e9; color: #20221f; font-family: Arial, Helvetica, sans-serif; }
 button, input { font: inherit; }
 ::selection { background: #d8c4a6; color: #20221f; }
 .paper-grid {
