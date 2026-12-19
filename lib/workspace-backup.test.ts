@@ -10,6 +10,11 @@ describe("workspace backup format", () => {
     expect(restored).toEqual(demoDocuments);
   });
 
+  it("preserves page-level no-selectable-text warnings in backups", () => {
+    const documents = [{ ...demoDocuments[0], pagesWithoutText: [2] }];
+    expect(parseWorkspaceBackup(createWorkspaceBackup(documents))).toEqual(documents);
+  });
+
   it("rejects malformed JSON with a clear message", () => {
     expect(() => parseWorkspaceBackup("{")).toThrow("not valid workspace backup JSON");
   });
