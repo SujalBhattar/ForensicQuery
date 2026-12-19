@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     const pagesWithoutText = pageTexts.flatMap((pageText, index) => pageText.trim() ? [] : [index + 1]);
     if (!text) {
       return NextResponse.json({
-        error: "No selectable text was found in this PDF. It may contain scanned page images; OCR is not available yet.",
+        error: "No selectable text was found in this PDF. The app can attempt local browser OCR on pages without selectable text.",
         pages: pageTexts,
         pagesWithoutText
       }, { status: 422 });
