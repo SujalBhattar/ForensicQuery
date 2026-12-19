@@ -43,7 +43,7 @@ async function main() {
   await app.prepare();
   const handle = app.getRequestHandler();
 
-  createServer((request, response) => {
+  const server = createServer((request, response) => {
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
     const trustProxy = process.env.TRUST_PROXY === "true";
@@ -117,7 +117,17 @@ async function main() {
       if (!response.headersSent) response.writeHead(500);
       response.end("Internal server error.");
     });
-  }).listen(port, hostname, () => {
+  });
+
+  // Bound slow or oversized HTTP request handling at the Node server layer.
+  // Keep requestTimeout comfortably above the PDF extraction deadline.
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 120_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 100;
+  server.maxRequestsPerSocket = 1_000;
+
+  server.listen(port, hostname, () => {
     console.log("ForensicQuery listening on " + hostname + ":" + port + " (place behind an HTTPS reverse proxy for deployment).");
   });
 }
