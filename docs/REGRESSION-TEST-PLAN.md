@@ -53,6 +53,7 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | API-03 | Unsupported file type. | A clear rejection before attempting PDF extraction. |
 | API-04 | File over the configured size limit. | Rejected within the documented request limit; parsing is not needlessly started. |
 | API-05 | PDF exceeding the configured page limit. | Rejected with a clear message and bounded resource use. |
+| API-07 | A mixed PDF has selectable text on some pages and no selectable text on others. | All page slots remain aligned, aggregate text excludes empty slots, and the exact pages without selectable text are reported. |
 | API-06 | Repeated requests beyond the deployment-configured rate limit. | Once a shared-store or edge limiter is deployed, return 429 without echoing API keys or sensitive evidence. This is not implemented by the prototype itself. |
 
 ## 6. Local workspace persistence
