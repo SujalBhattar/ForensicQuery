@@ -87,7 +87,7 @@ describe("ForensicQuery evidence retrieval", () => {
       date: "14 Oct",
       pages: 1,
       source: "upload" as const,
-      text: "09:14 ENTRY RECEIVED\\n09:16 REVIEW QUEUED\\n09:19 REVIEW COMPLETE"
+      text: "09:14 ENTRY RECEIVED\n09:16 REVIEW QUEUED\n09:19 REVIEW COMPLETE"
     };
     const result = searchEvidence("review completed", [document]);
     expect(result.status).toBe("supported");
