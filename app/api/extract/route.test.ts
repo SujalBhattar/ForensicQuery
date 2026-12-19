@@ -4,16 +4,19 @@ import { POST } from "./route";
 const pdfMock = vi.hoisted(() => ({
   total: 1,
   pageTexts: ["Extracted sample text."],
-  destroyed: false
+  destroyed: false,
+  failDuringExtraction: false
 }));
 
 vi.mock("pdf-parse", () => ({
   PDFParse: class {
     async getInfo() {
+      if (pdfMock.failDuringExtraction) throw new Error("Synthetic parser failure");
       return { total: pdfMock.total };
     }
 
     async getText({ partial }: { partial: number[] }) {
+      if (pdfMock.failDuringExtraction) throw new Error("Synthetic page extraction failure");
       const pageNumber = partial[0];
       return {
         pages: [{ num: pageNumber, text: pdfMock.pageTexts[pageNumber - 1] ?? "" }]
@@ -36,6 +39,7 @@ beforeEach(() => {
   pdfMock.total = 1;
   pdfMock.pageTexts = ["Extracted sample text."];
   pdfMock.destroyed = false;
+  pdfMock.failDuringExtraction = false;
 });
 
 describe("PDF extraction API input validation", () => {
@@ -100,6 +104,22 @@ describe("PDF extraction API input validation", () => {
 
     const response = await POST(uploadRequest());
     expect(response.status).toBe(413);
+    expect(pdfMock.destroyed).toBe(true);
+  });
+
+  it("rejects PDFs with no readable pages and releases parser resources", async () => {
+    pdfMock.total = 0;
+
+    const response = await POST(uploadRequest());
+    expect(response.status).toBe(422);
+    expect(pdfMock.destroyed).toBe(true);
+  });
+
+  it("releases parser resources when page extraction throws", async () => {
+    pdfMock.failDuringExtraction = true;
+
+    const response = await POST(uploadRequest());
+    expect(response.status).toBe(422);
     expect(pdfMock.destroyed).toBe(true);
   });
 
