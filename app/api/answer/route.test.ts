@@ -64,6 +64,7 @@ describe("answer API external synthesis consent", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const sentBody = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
     expect(sentBody.contents[0].parts[0].text).toContain("Was the sensor inspection completed on 14 October?");
+    expect(sentBody.generationConfig.maxOutputTokens).toBe(2048);
   });
 
   it("rejects non-JSON request content types", async () => {
