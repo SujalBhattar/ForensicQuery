@@ -6,10 +6,38 @@ const {
   AUTH_WINDOW_MS,
   API_WINDOW_MS,
   createFixedWindowLimiter,
-  createAuthFailureLimiter
+  createAuthFailureLimiter,
+  getClientIp
 } = security;
 
 describe("production server rate-limit primitives", () => {
+  it("uses the proxy-appended client address instead of spoofable leading X-Forwarded-For entries", () => {
+    const request = (forwardedFor: string) => ({
+      headers: { "x-forwarded-for": forwardedFor },
+      socket: { remoteAddress: "127.0.0.1" }
+    });
+    const clientIp = "203.0.113.42";
+    const first = getClientIp(request(`9.9.9.1, ${clientIp}`), true, 1);
+    const rotated = getClientIp(request(`8.8.8.8, ${clientIp}`), true, 1);
+    expect(first).toBe(clientIp);
+    expect(rotated).toBe(clientIp);
+
+    const auth = createAuthFailureLimiter();
+    const api = createFixedWindowLimiter({ limit: 1, windowMs: API_WINDOW_MS });
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      auth.consume(getClientIp(request(`${attempt + 1}.1.1.1, ${clientIp}`), true, 1), 30_000 + attempt);
+    }
+    expect(auth.check(getClientIp(request(`7.7.7.7, ${clientIp}`), true, 1), 30_020).allowed).toBe(false);
+    expect(api.consume(first, 40_000).allowed).toBe(true);
+    expect(api.consume(rotated, 40_001).allowed).toBe(false);
+  });
+
+  it("falls back to the socket address when the forwarded chain is unusable", () => {
+    const request = { headers: { "x-forwarded-for": "spoofed" }, socket: { remoteAddress: "127.0.0.1" } };
+    expect(getClientIp(request, true, 1)).toBe("127.0.0.1");
+    expect(getClientIp(request, false, 1)).toBe("127.0.0.1");
+  });
+
   it("allows requests up to the configured limit and then blocks", () => {
     const limiter = createFixedWindowLimiter({ limit: 2, windowMs: API_WINDOW_MS });
     expect(limiter.consume("client-a", 1_000).allowed).toBe(true);
