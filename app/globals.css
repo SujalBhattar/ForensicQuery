@@ -162,11 +162,7 @@ main ::-webkit-scrollbar-thumb:hover { background-color: #a9a294; }
 [data-workspace-shell] {
   grid-template-columns: minmax(0, 1fr) !important;
 }
-main[data-active-section="overview"] [data-section]:not([data-section="overview"]),
-main[data-active-section="evidence"] [data-section]:not([data-section="evidence"]),
-main[data-active-section="analysis"] [data-section]:not([data-section="analysis"]),
-main[data-active-section="timeline"] [data-section]:not([data-section="timeline"]),
-main[data-active-section="review"] [data-section]:not([data-section="review"]) {
+[data-section][hidden] {
   display: none !important;
 }
 main[data-active-section="evidence"] [data-workspace-shell] > section {
