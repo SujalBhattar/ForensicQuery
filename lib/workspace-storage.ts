@@ -53,8 +53,8 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
   return document.text.length <= MAX_DOCUMENT_CHARS;
 }
 
-function validateWorkspace(value: unknown): EvidenceDocument[] {
-  if (!Array.isArray(value) || value.length > MAX_DOCUMENTS || !value.every(isEvidenceDocument)) {
+export function validateWorkspaceDocuments(value: unknown): EvidenceDocument[] {
+  if (!Array.isArray(value) || value.length > MAX_DOCUMENTS || !Array.from(value).every(isEvidenceDocument)) {
     throw new Error("The saved workspace is invalid or exceeds current limits. The saved data was left untouched.");
   }
 
@@ -86,14 +86,14 @@ export async function loadWorkspace(): Promise<EvidenceDocument[] | null> {
       request.onerror = () => reject(request.error ?? new Error("Could not read the local workspace."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Local workspace read was aborted."));
     });
-    return value === undefined ? null : validateWorkspace(value);
+    return value === undefined ? null : validateWorkspaceDocuments(value);
   } finally {
     database.close();
   }
 }
 
 export async function saveWorkspace(documents: EvidenceDocument[]): Promise<void> {
-  const safeDocuments = validateWorkspace(documents);
+  const safeDocuments = validateWorkspaceDocuments(documents);
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
