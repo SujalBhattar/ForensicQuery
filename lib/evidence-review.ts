@@ -78,8 +78,10 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
       const sameSubject = shared.filter((token) => ["inspection","sensor","entrance","maintenance"].includes(token)).length >= 2;
       const aPending = /\b(pending|scheduled|awaiting)\b/.test(a.text);
       const bPending = /\b(pending|scheduled|awaiting)\b/.test(b.text);
-      const aComplete = /\b(completed|complete|finished|signed off)\b/.test(a.text);
-      const bComplete = /\b(completed|complete|finished|signed off)\b/.test(b.text);
+      const completionPattern = /\b(completed|complete|finished|signed off)\b/;
+      const negatedCompletionPattern = /\b(?:not|never)\s+(?:(?:yet|been)\s+)*(?:completed|complete|finished|signed off)\b|\bno\s+completion\b/;
+      const aComplete = completionPattern.test(a.text) && !negatedCompletionPattern.test(a.text);
+      const bComplete = completionPattern.test(b.text) && !negatedCompletionPattern.test(b.text);
       if (sameSubject && ((aPending && bComplete) || (bPending && aComplete))) {
         signals.push({
           id: `status-${a.id}-${b.id}`,
