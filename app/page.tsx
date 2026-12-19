@@ -23,6 +23,15 @@ function normalizeAuditTerm(value: string): string {
   return normalizeEvidenceTerm(value);
 }
 
+function createEvidenceId(): string {
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function Home() {
   const [documents, setDocuments] = useState<EvidenceDocument[]>(demoDocuments);
   const [storageReady, setStorageReady] = useState(false);
@@ -42,6 +51,7 @@ export default function Home() {
   const [provider, setProvider] = useState("extractive");
   const [result, setResult] = useState<QueryResult>(() => searchEvidence(suggested[0], demoDocuments));
   const [showAll, setShowAll] = useState(false);
+  const [showAllTimeline, setShowAllTimeline] = useState(false);
   const [selectedGraphDoc, setSelectedGraphDoc] = useState<string>("EV-001");
   const [selectedChronologyEvent, setSelectedChronologyEvent] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -188,7 +198,7 @@ export default function Home() {
 
           acceptedChars += effectiveChars;
           additions.push({
-            id: `UP-${crypto.randomUUID()}`,
+            id: `UP-${createEvidenceId()}`,
             title: file.name,
             kind: file.name.split(".").pop()?.toUpperCase() ?? "Document",
             date: "Date unavailable",
@@ -208,7 +218,6 @@ export default function Home() {
       if (additions.length) {
         const nextDocuments = [...documents, ...additions];
         setDocuments(nextDocuments);
-        setQuestion("Summarise the newly uploaded evidence");
         const partialTextDocs = additions.filter((document) => document.pagesWithoutText?.length);
         const ocrDocs = additions.filter((document) => document.ocrPages?.length);
         const lowConfidenceDocs = additions.filter((document) => document.ocrConfidence && Object.values(document.ocrConfidence).some((confidence) => confidence < 55));
@@ -220,7 +229,6 @@ export default function Home() {
         setUploadMessage(errors.length
           ? `Added ${additions.length} file(s). ${errors.length} file(s) could not be added: ${errors.join(" ")}${ocrNote}`
           : `Added ${additions.length} file(s) successfully.${ocrNote}`);
-        void ask("Summarise the newly uploaded evidence", nextDocuments);
       } else {
         setUploadMessage(errors.length ? errors.join(" ") : "No supported files were selected.");
       }
@@ -356,7 +364,7 @@ export default function Home() {
             <div><div className="text-[13px] font-black tracking-[.19em]">FORENSICQUERY</div><div className="eyebrow mt-1 text-[#85847b]">Evidence intelligence</div></div>
           </div>
           <div className="hidden items-center gap-6 text-xs text-[#77786f] md:flex"><span className="flex items-center gap-2"><span className={`h-1.5 w-1.5 rounded-full ${storageStatus === "saved" ? "bg-[#65785a]" : storageStatus === "error" ? "bg-[#b47b36]" : "bg-[#b8a77e]"}`}/>{storageStatus === "saved" ? "SAVED LOCALLY" : storageStatus === "error" ? "LOCAL SAVE ISSUE" : "SAVING WORKSPACE"}</span><span>{isDemoWorkspace ? "FICTIONAL CASE / FQ-001" : "USER-SUPPLIED EVIDENCE / LOCAL WORKSPACE"}</span></div>
-          <button className="flex items-center gap-2 border border-[#d9d7ce] px-3 py-2 text-xs font-semibold hover:bg-white"><ShieldCheck size={14}/> Evidence protocol</button>
+          <button type="button" onClick={() => document.getElementById("evidence-protocol-details")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="flex items-center gap-2 border border-[#d9d7ce] px-3 py-2 text-xs font-semibold hover:bg-white"><ShieldCheck size={14}/> Evidence protocol</button>
         </div>
       </header>
 
@@ -372,7 +380,7 @@ export default function Home() {
             {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start justify-between gap-2 px-2 py-2.5 hover:bg-[#f2f0e9]"><div className="flex min-w-0 items-start gap-2.5"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div>{doc.ocrPages?.length ? <div className="mt-1 text-[9px] font-semibold text-[#65785a]">OCR text · page(s) {doc.ocrPages.join(", ")}</div> : null}{doc.ocrConfidence && Object.entries(doc.ocrConfidence).some(([, confidence]) => confidence < 55) ? <div className="mt-1 text-[9px] font-semibold text-[#9a5b24]">Low OCR confidence · verify original</div> : null}{doc.pagesWithoutText?.length ? <div className="mt-1 text-[9px] font-semibold text-[#9a5b24]">No readable text · page(s) {doc.pagesWithoutText.join(", ")}</div> : null}</div></div><button type="button" onClick={() => removeEvidenceDocument(doc.id)} aria-label={`Remove ${doc.title} from workspace`} title="Remove from workspace" className="shrink-0 p-1 text-[#9a9588] hover:bg-white hover:text-[#783d37]"><X size={12}/></button></div>)}
           </div>
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
-          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading || !workspaceReady} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
+          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="sr-only" type="file" multiple disabled={uploading || !workspaceReady} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF up to 12 MB; text, Markdown and CSV up to 2 MB each. Maximum 60 files and 1.5 million extracted characters per workspace.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={exportWorkspaceBackup} disabled={!workspaceReady || !documents.length} className="flex items-center justify-center gap-2 border border-[#d9d7ce] bg-[#f2f0e9] px-2 py-2.5 text-[10px] font-semibold hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"><Download size={13}/> Export backup</button>
@@ -421,7 +429,7 @@ export default function Home() {
             <div className="mt-6 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-4">
               <div className="relative flex min-w-max gap-3">
                 <div className="absolute left-5 right-5 top-4 h-px bg-[#c9c6ba]"/>
-                {chronology.events.map((event) => (
+                {(showAllTimeline ? chronology.events : chronology.events.slice(0, 100)).map((event) => (
                   <button key={event.id} onClick={() => { setSelectedChronologyEvent(event.id); setSelectedGraphDoc(event.sourceId); }} aria-pressed={selectedChronologyEvent === event.id} className={`relative w-[270px] shrink-0 snap-start border p-4 pt-9 text-left transition ${selectedChronologyEvent === event.id ? "border-[#783d37] bg-[#f8f7f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d9d7ce] bg-[#f8f7f2] hover:border-[#a49c8c]"}`}>
                     <span className={`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>
                     <div className="flex items-center justify-between gap-2"><span className="text-sm font-bold tabular-nums">{event.timeLabel}</span>{event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}</div>
@@ -431,6 +439,7 @@ export default function Home() {
                   </button>
                 ))}
                 {chronology.events.length === 0 && <div className="w-full border border-dashed border-[#c9c6ba] p-6 text-xs text-[#77786f]">No explicit clock times were detected in the indexed documents. The source text remains available below.</div>}
+                {chronology.events.length > 100 && <button type="button" onClick={() => setShowAllTimeline((value) => !value)} className="shrink-0 self-start border border-[#d9d7ce] bg-[#f8f7f2] px-4 py-3 text-xs font-semibold text-[#783d37]">{showAllTimeline ? "Show first 100 entries" : `Show all ${chronology.events.length} entries`}</button>}
               </div>
             </div>
             {selectedTimelineEvent && <div className="mt-2 border border-[#d9d7ce] bg-[#f8f7f2] p-4">
@@ -453,7 +462,7 @@ export default function Home() {
             </div>
             <h2 className="serif mt-2 text-2xl">Details that may not line up.</h2>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-[#777064]">These are automated review prompts, not confirmed contradictions. Compare the original records before drawing conclusions.</p>
-            {evidenceReview.omittedCount > 0 && <p role="status" className="mt-3 border-l-2 border-[#b47b36] bg-[#faf7f0] px-3 py-2 text-xs leading-5 text-[#8b642f]">Showing the first 12 review signals. {evidenceReview.omittedCount} additional signal{evidenceReview.omittedCount === 1 ? " was" : "s were"} detected but omitted from this view. Narrow the workspace or review the source files to inspect further.</p>}
+            {(evidenceReview.omittedCount > 0 || evidenceReview.analysisTruncated) && <p role="status" className="mt-3 border-l-2 border-[#b47b36] bg-[#faf7f0] px-3 py-2 text-xs leading-5 text-[#8b642f]">{evidenceReview.omittedCount > 0 ? `Showing the first 12 review signals. ${evidenceReview.omittedCount} additional signal(s) were detected but omitted from this view. ` : ""}{evidenceReview.analysisTruncated ? "Candidate analysis reached its safety limit; some possible pairs were not evaluated. Narrow the workspace to inspect further." : "Narrow the workspace or review the source files to inspect further."}</p>}
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
               {reviewSignals.map((signal) => <article key={signal.id} className="border border-[#dfd2bb] bg-[#faf7f0] p-4">
                 <div className="flex items-center justify-between gap-2"><span className="eyebrow text-[#8b642f]">{signal.kind === "time-variance" ? "Time variance" : "Status conflict"}</span><span className="text-[9px] font-bold uppercase tracking-wider text-[#8b642f]">Review</span></div>
@@ -479,12 +488,16 @@ export default function Home() {
               <div className="flex items-center gap-2 text-[10px] text-[#8b887d]"><span className="h-2 w-2 rounded-full bg-[#b47b36]"/> Potential discrepancy</div>
             </div>
             <div className="mt-5 max-w-full overflow-x-auto overscroll-x-contain">
-              <div className="relative min-w-[680px]">
+              <div className="relative" style={{ minWidth: `${Math.max(680, documents.length * 140 + Math.max(0, documents.length - 1) * 12)}px` }}>
                 <svg viewBox="0 0 1000 250" className="pointer-events-none absolute inset-0 h-[250px] w-full" role="img" aria-label="Potential review relationships between evidence documents">
                   {reviewSignals.map((signal, signalIndex) => {
                     const ids = signal.sources.map((source) => source.id);
                     const positions: Record<string, number> = {};
-                    documents.forEach((doc, index) => { positions[doc.id] = 125 + index * (750 / Math.max(1, documents.length - 1)); });
+                    const count = Math.max(1, documents.length);
+                    const gridWidth = Math.max(680, count * 140 + Math.max(0, count - 1) * 12);
+                    const gapUnits = 12 * 1000 / gridWidth;
+                    const columnWidth = (1000 - Math.max(0, count - 1) * gapUnits) / count;
+                    documents.forEach((doc, index) => { positions[doc.id] = (index + 0.5) * columnWidth + index * gapUnits; });
                     const x1 = positions[ids[0]];
                     const x2 = positions[ids[1]];
                     if (x1 === undefined || x2 === undefined) return null;
@@ -539,7 +552,7 @@ export default function Home() {
             <div>
               <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Interrogate the record</div><div className="text-[10px] text-[#8b887d]">NATURAL LANGUAGE SEARCH</div></div>
               <div className="mt-3 border border-[#c9c6ba] bg-[#f8f7f2] p-2 shadow-[0_8px_30px_rgba(32,34,31,.04)] focus-within:border-[#783d37]">
-                <div className="flex items-start gap-3 px-2 pt-2"><Search className="mt-1 text-[#783d37]" size={18}/><input ref={inputRef} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ask(); }} placeholder="Ask a question across all case files..." className="min-h-12 w-full bg-transparent text-sm outline-none placeholder:text-[#aaa79c]"/></div>
+                <div className="flex items-start gap-3 px-2 pt-2"><Search className="mt-1 text-[#783d37]" size={18}/><input ref={inputRef} aria-label="Ask a question across all evidence files" value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) ask(); }} placeholder="Ask a question across all case files..." className="min-h-12 w-full bg-transparent text-sm outline-none placeholder:text-[#aaa79c]"/></div>
                 <div className="mt-3 flex items-center justify-between border-t border-[#e3e1d8] px-2 pt-2"><span className="text-[10px] text-[#8b887d]">Searching {documents.length} indexed sources</span><button disabled={loading} onClick={() => void ask()} className="flex items-center gap-2 bg-[#783d37] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5f302c] disabled:cursor-wait disabled:opacity-60">{loading ? "Searching..." : "Search evidence"} <ArrowUpRight size={14}/></button></div>
               </div>
               <div className="mt-4"><div className="eyebrow text-[#8b887d]">Suggested questions</div><div className="mt-2 flex gap-2 overflow-x-auto pb-2">{suggested.map((item) => <button key={item} onClick={() => { setQuestion(item); ask(item); }} className="shrink-0 whitespace-nowrap border border-[#d9d7ce] px-3 py-2 text-left text-[11px] text-[#65665e] transition hover:border-[#783d37] hover:text-[#783d37]">{item}</button>)}</div></div>
@@ -600,7 +613,7 @@ export default function Home() {
                 </div>
                 <div className="mt-4 border-t border-[#e3e1d8] pt-3 text-[10px] leading-5 text-[#8b887d]">Term coverage uses conservative word-form normalization (for example, “documented” can match “document”). “No lexical match” means no matching word form was found, not that the underlying concept or event is absent. Review flags are heuristic prompts, not confirmed contradictions. Lexical relevance is not calibrated confidence, corroboration, or proof.</div>
               </div>
-              <div className="border border-[#d9d7ce] bg-[#eae8e0] p-5">
+              <div id="evidence-protocol-details" className="border border-[#d9d7ce] bg-[#eae8e0] p-5">
                 <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Evidence protocol</div><ShieldCheck size={16} className="text-[#58664f]"/></div>
                 <h2 className="serif mt-3 text-2xl">Trace every claim.</h2>
                 <div className="mt-4 space-y-3">
