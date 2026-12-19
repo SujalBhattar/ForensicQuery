@@ -43,7 +43,7 @@ async function main() {
 
   const trustedProxyHopsValue = process.env.TRUSTED_PROXY_HOPS || "1";
   const trustedProxyHops = Number(trustedProxyHopsValue);
-  if (!/^[1-9]$/.test(trustedProxyHopsValue) || !Number.isSafeInteger(trustedProxyHops) || trustedProxyHops > 10) {
+  if (!/^(?:[1-9]|10)$/.test(trustedProxyHopsValue) || !Number.isSafeInteger(trustedProxyHops) || trustedProxyHops > 10) {
     throw new Error("TRUSTED_PROXY_HOPS must be an integer from 1 to 10.");
   }
 
