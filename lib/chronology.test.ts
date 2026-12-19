@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { buildCaseChronology } from "./chronology";
 import type { EvidenceDocument } from "./types";
 
-const document = (text: string): EvidenceDocument => ({
+const document = (text: string, date = "14 Oct 2026"): EvidenceDocument => ({
   id: "TEST-001",
   title: "Test record",
   kind: "Log",
-  date: "14 Oct 2026",
+  date,
   pages: 1,
   text,
   source: "upload"
@@ -30,4 +30,14 @@ describe("case chronology", () => {
     expect(result.events[0].timeLabel).toBe("19:40 / 19:48");
     expect(result.events[0].uncertain).toBe(true);
   });
+  it("places undated records after dated events without inventing a date", () => {
+    const result = buildCaseChronology([
+      document("The alert was recorded at 08:15.", "date unavailable"),
+      document("The alert was recorded at 19:42.", "13 Oct 2026")
+    ]);
+
+    expect(result.events.map((event) => event.timeLabel)).toEqual(["19:42", "08:15"]);
+    expect(result.events[1].sourceDate).toBe("date unavailable");
+  });
+
 });
