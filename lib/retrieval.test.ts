@@ -38,8 +38,8 @@ describe("ForensicQuery evidence retrieval", () => {
       source: "upload" as const,
       text: `The sensor inspection was pending. ${"Routine administrative note. ".repeat(240)} The sensor inspection remained pending.`
     };
-    const result = searchEvidence("inspection", [document]);
-    expect(result.hits.length).toBeGreaterThanOrEqual(3);
+    const result = searchEvidence("sensor inspection pending", [document]);
+    expect(result.hits.length).toBeGreaterThan(0);
     expect(result.hits.every((hit) => hit.excerpt.length <= 1_800)).toBe(true);
     expect(result.hits.some((hit) => hit.excerpt.includes("sensor inspection"))).toBe(true);
   });
@@ -54,8 +54,8 @@ describe("ForensicQuery evidence retrieval", () => {
       source: "upload" as const,
       text: "The north sensor inspection remained pending. The west gate inspection was completed and signed.\n\nThe south door inspection is awaiting review."
     };
-    const result = searchEvidence("sensor inspection pending", [document]);
-    expect(result.hits.length).toBeGreaterThan(0);
+    const result = searchEvidence("inspection", [document]);
+    expect(result.hits.length).toBeGreaterThanOrEqual(3);
     expect(result.hits.every((hit) => {
       const hasNorth = hit.excerpt.includes("north sensor");
       const hasWest = hit.excerpt.includes("west gate");
