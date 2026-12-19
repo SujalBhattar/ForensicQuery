@@ -54,13 +54,19 @@ function isEvidenceDocument(value: unknown): value is EvidenceDocument {
 }
 
 export function validateWorkspaceDocuments(value: unknown): EvidenceDocument[] {
-  if (!Array.isArray(value) || value.length > MAX_DOCUMENTS || !Array.from(value).every(isEvidenceDocument)) {
+  if (!Array.isArray(value) || value.length > MAX_DOCUMENTS) {
     throw new Error("The saved workspace is invalid or exceeds current limits. The saved data was left untouched.");
   }
 
+  const candidates: unknown[] = Array.from(value);
+  if (!candidates.every(isEvidenceDocument)) {
+    throw new Error("The saved workspace is invalid or exceeds current limits. The saved data was left untouched.");
+  }
+
+  const documents = candidates as EvidenceDocument[];
   const ids = new Set<string>();
   let totalChars = 0;
-  for (const document of value) {
+  for (const document of documents) {
     if (ids.has(document.id)) {
       throw new Error("The saved workspace contains duplicate source IDs. The saved data was left untouched.");
     }
@@ -73,7 +79,7 @@ export function validateWorkspaceDocuments(value: unknown): EvidenceDocument[] {
     }
   }
 
-  return value;
+  return documents;
 }
 
 export async function loadWorkspace(): Promise<EvidenceDocument[] | null> {
