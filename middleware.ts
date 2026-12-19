@@ -46,7 +46,7 @@ async function constantTimeEqual(left: string, right: string): Promise<boolean> 
 
 async function hasValidCredentials(request: NextRequest, expectedUser: string, expectedPassword: string) {
   const header = request.headers.get("authorization") ?? "";
-  const match = /^Basic\\s+([A-Za-z0-9+/]+={0,2})$/i.exec(header);
+  const match = /^Basic\s+([A-Za-z0-9+/]+={0,2})$/i.exec(header);
   if (!match) return false;
 
   try {
