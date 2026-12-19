@@ -121,6 +121,23 @@ describe("cross-document evidence review", () => {
     expect(detectEvidenceReviewSignals(docs).signals).toHaveLength(0);
   });
 
+  it("reports when the evidence review display limit omits signals", () => {
+    const pending = Array.from({ length: 13 }, (_, index) => ({
+      id: `P-${index}`, title: `Pending log ${index}`, kind: "Log", date: "14 Oct",
+      pages: 1, source: "upload" as const,
+      text: "The east entrance sensor inspection was pending."
+    }));
+    const completed = Array.from({ length: 13 }, (_, index) => ({
+      id: `C-${index}`, title: `Completed log ${index}`, kind: "Log", date: "14 Oct",
+      pages: 1, source: "upload" as const,
+      text: "The east entrance sensor inspection was completed and signed off."
+    }));
+
+    const result = detectEvidenceReviewSignals([...pending, ...completed]);
+    expect(result.signals).toHaveLength(12);
+    expect(result.omittedCount).toBeGreaterThan(0);
+  });
+
   it("does not create review signals from a single source", () => {
     const signals = detectEvidenceReviewSignals([demoDocuments[0]]).signals;
     expect(signals).toHaveLength(0);
