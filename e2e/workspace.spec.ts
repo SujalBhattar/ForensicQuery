@@ -8,6 +8,10 @@ test("protects the workspace and API routes from unauthenticated requests", asyn
   const pageResponse = await fetch(baseURL + "/");
   expect(pageResponse.status).toBe(401);
   expect(pageResponse.headers.get("www-authenticate")).toContain("Basic");
+  expect(pageResponse.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(pageResponse.headers.get("x-frame-options")).toBe("DENY");
+  expect(pageResponse.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+  expect(pageResponse.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
 
   const apiResponse = await fetch(baseURL + "/api/answer", {
     method: "POST",
