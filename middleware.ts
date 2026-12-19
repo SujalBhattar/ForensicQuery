@@ -73,7 +73,7 @@ async function hasValidCredentials(request: NextRequest, expectedUser: string, e
  * It is not a per-user identity system or a substitute for platform access
  * controls. Production fails closed unless strong credentials are configured.
  */
-async function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const username = process.env.APP_ACCESS_USER ?? "";
   const password = process.env.APP_ACCESS_PASSWORD ?? "";
   const configured = validConfiguration(username, password);
@@ -89,8 +89,6 @@ async function middleware(request: NextRequest) {
   return unauthorized();
 }
 
-export { middleware };
-export default middleware;
 
 export const config = {
   matcher: ["/", "/api/:path*"]
