@@ -46,7 +46,7 @@ function splitLongPassage(value: string): string[] {
 function splitPassages(text: string): string[] {
   return text
     .split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z0-9])/)
-    .map((part) => part.replace(/\\s+/g, " ").trim())
+    .map((part) => part.replace(/\s+/g, " ").trim())
     .filter((part) => part.length > 20)
     .flatMap(splitLongPassage);
 }
