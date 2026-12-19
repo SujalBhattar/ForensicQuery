@@ -224,7 +224,20 @@ export async function POST(request: Request) {
     }
 
     const synthesis = await synthesize(question, result.hits, body.allowExternalSynthesis === true);
-    return NextResponse.json({ ...result, ...synthesis });
+    // The browser already owns the workspace. Return only source metadata with
+    // each hit instead of serializing every document's full text repeatedly.
+    const compactHits = result.hits.map((hit) => ({
+      ...hit,
+      document: {
+        id: hit.document.id,
+        title: hit.document.title,
+        kind: hit.document.kind,
+        date: hit.document.date,
+        pages: hit.document.pages,
+        source: hit.document.source
+      }
+    }));
+    return NextResponse.json({ ...result, hits: compactHits, ...synthesis });
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) {
       return NextResponse.json({ error: "The request exceeds the current size limit." }, { status: 413 });
