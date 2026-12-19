@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoDocuments } from "./demo-data";
-import { buildExtractiveAnswer, searchEvidence } from "./retrieval";\nimport { detectEvidenceReviewSignals } from "./evidence-review";
+import { buildExtractiveAnswer, searchEvidence } from "./retrieval";
+import { detectEvidenceReviewSignals } from "./evidence-review";
 
 describe("ForensicQuery evidence retrieval", () => {
   it("retrieves the maintenance log for the inspection completion question", () => {
