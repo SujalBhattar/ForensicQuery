@@ -2,7 +2,7 @@ const { createHash, timingSafeEqual } = require("node:crypto");
 const { createServer } = require("node:http");
 const next = require("next");
 
-const hostname = process.env.HOSTNAME || "0.0.0.0";
+const hostname = process.env.BIND_HOST || "0.0.0.0";
 const port = Number.parseInt(process.env.PORT || "3000", 10);
 const username = process.env.APP_ACCESS_USER || "";
 const password = process.env.APP_ACCESS_PASSWORD || "";
@@ -42,6 +42,9 @@ async function main() {
   createServer((request, response) => {
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
+    if (request.headers["x-forwarded-proto"] === "https") {
+      response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
     if (!authorized(request)) {
       response.writeHead(401, { "WWW-Authenticate": 'Basic realm="ForensicQuery", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
       response.end("Authentication required.");
@@ -53,7 +56,7 @@ async function main() {
       response.end("Internal server error.");
     });
   }).listen(port, hostname, () => {
-    console.log("ForensicQuery listening on http://" + hostname + ":" + port);
+    console.log("ForensicQuery listening on " + hostname + ":" + port + " (place behind an HTTPS reverse proxy for deployment).");
   });
 }
 
