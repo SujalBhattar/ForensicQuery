@@ -29,6 +29,43 @@ describe("answer API external synthesis consent", () => {
     expect(payload.provider).toBe("extractive");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it("calls Gemini only after explicit opt-in", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{
+              text: JSON.stringify({
+                claims: [{ text: "The record documents an inspection entry.", refs: ["E1"] }]
+              })
+            }]
+          }
+        }]
+      }), { status: 200, headers: { "content-type": "application/json" } })
+    );
+
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        question: "Was the sensor inspection completed on 14 October?",
+        allowExternalSynthesis: true,
+        documents: demoDocuments
+      })
+    });
+
+    const response = await POST(request);
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload.provider).toBe("gemini-review-required");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const sentBody = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
+    expect(sentBody.contents[0].parts[0].text).toContain("Was the sensor inspection completed on 14 October?");
+  });
+
   it("returns a bounded 400 response for malformed JSON", async () => {
     const request = new Request("http://localhost/api/answer", {
       method: "POST",
