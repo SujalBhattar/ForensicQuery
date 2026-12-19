@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoDocuments } from "./demo-data";
-import { buildExtractiveAnswer, searchEvidence } from "./retrieval";
+import { buildExtractiveAnswer, getEvidenceSearchTerms, searchEvidence } from "./retrieval";
 import { detectEvidenceReviewSignals } from "./evidence-review";
 
 describe("ForensicQuery evidence retrieval", () => {
@@ -108,6 +108,11 @@ describe("ForensicQuery evidence retrieval", () => {
     const result = searchEvidence("stat", [document]);
     expect(result.status).toBe("insufficient");
     expect(result.hits).toHaveLength(0);
+  });
+
+  it("shares normalized searchable terms with the evidence coverage audit", () => {
+    expect(getEvidenceSearchTerms("cases in the records")).toEqual(["case"]);
+    expect(getEvidenceSearchTerms("OK and state")).toEqual(["ok", "state"]);
   });
 
   it("matches ordinary plural forms without collapsing their root words", () => {
