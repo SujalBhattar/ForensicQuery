@@ -116,7 +116,7 @@ export default function Home() {
     ? selectedHit.document.pageTexts?.[Math.max(0, Number(selectedHit.location.match(/\\d+/)?.[0] ?? 1) - 1)] ?? selectedHit.document.text
     : "";
   const qualityTerms = [...new Set((result.question.toLowerCase().match(/[a-z0-9]+/g) ?? [])
-    .filter((term) => term.length > 2 && !["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","show","tell","please","according","record","records","document","documents","evidence","case","file","files"].includes(term)))];
+    .filter((term) => term.length > 2 && !["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","show","tell","please","according","record","records","document","documents","documented","documenting","evidence","case","file","files"].includes(term)))];
   const corpusTerms = new Set((documents.map((doc) => doc.text).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
   const retrievedTerms = new Set((result.hits.map((hit) => hit.excerpt).join(" ").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(normalizeAuditTerm));
   const termsInRetrieved = qualityTerms.filter((term) => retrievedTerms.has(normalizeAuditTerm(term)));
