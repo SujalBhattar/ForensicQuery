@@ -30,8 +30,9 @@ describe("bounded request body reader", () => {
     });
     const request = new Request("http://localhost/api", { method: "POST", body: stream, duplex: "half" } as RequestInit & { duplex: "half" });
     const pending = readBoundedBody(request, 1024, 50);
+    const rejection = expect(pending).rejects.toBeInstanceOf(RequestBodyTimeoutError);
     await vi.advanceTimersByTimeAsync(51);
-    await expect(pending).rejects.toBeInstanceOf(RequestBodyTimeoutError);
+    await rejection;
     expect(cancelled).toBe(true);
   });
 
