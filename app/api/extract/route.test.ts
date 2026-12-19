@@ -131,7 +131,7 @@ describe("PDF extraction API input validation", () => {
     const response = await POST(uploadRequest());
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      text: "Cover page text.\\n\\nFinal page text.",
+      text: "Cover page text.\n\nFinal page text.",
       pages: ["Cover page text.", "", "Final page text."],
       imageOnlyPages: [2]
     });
