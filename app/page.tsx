@@ -43,7 +43,8 @@ export default function Home() {
   const inputRef = useRef<HTMLInputElement>(null);
   const sourceContextRef = useRef<HTMLDivElement>(null);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
-  const reviewSignals = useMemo(() => detectEvidenceReviewSignals(documents), [documents]);
+  const evidenceReview = useMemo(() => detectEvidenceReviewSignals(documents), [documents]);
+  const reviewSignals = evidenceReview.signals;
   const chronology = useMemo(() => buildCaseChronology(documents), [documents]);
   const selectedTimelineEvent = chronology.events.find((event) => event.id === selectedChronologyEvent);
 
@@ -281,6 +282,7 @@ export default function Home() {
             </div>
             <h2 className="serif mt-2 text-2xl">Details that may not line up.</h2>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-[#777064]">These are automated review prompts, not confirmed contradictions. Compare the original records before drawing conclusions.</p>
+            {evidenceReview.omittedCount > 0 && <p role="status" className="mt-3 border-l-2 border-[#b47b36] bg-[#faf7f0] px-3 py-2 text-xs leading-5 text-[#8b642f]">Showing the first 12 review signals. {evidenceReview.omittedCount} additional signal{evidenceReview.omittedCount === 1 ? " was" : "s were"} detected but omitted from this view. Narrow the workspace or review the source files to inspect further.</p>}
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
               {reviewSignals.map((signal) => <article key={signal.id} className="border border-[#dfd2bb] bg-[#faf7f0] p-4">
                 <div className="flex items-center justify-between gap-2"><span className="eyebrow text-[#8b642f]">{signal.kind === "time-variance" ? "Time variance" : "Status conflict"}</span><span className="text-[9px] font-bold uppercase tracking-wider text-[#8b642f]">Review</span></div>
