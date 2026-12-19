@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { buildCaseChronology } from "./chronology";
+import type { EvidenceDocument } from "./types";
+
+const document = (text: string): EvidenceDocument => ({
+  id: "TEST-001",
+  title: "Test record",
+  kind: "Log",
+  date: "14 Oct 2026",
+  pages: 1,
+  text,
+  source: "upload"
+});
+
+describe("case chronology", () => {
+  it("keeps valid 24-hour clock times", () => {
+    const result = buildCaseChronology([document("The alert was recorded at 19:42.")]);
+    expect(result.events).toHaveLength(1);
+    expect(result.events[0].timeLabel).toBe("19:42");
+  });
+
+  it("does not create timed events from impossible clock values", () => {
+    const result = buildCaseChronology([document("The alert was recorded at 25:61.")]);
+    expect(result.events).toHaveLength(0);
+  });
+
+  it("preserves uncertain alternative times", () => {
+    const result = buildCaseChronology([document("The handwritten time is unclear and may read 19:40 or 19:48.")]);
+    expect(result.events).toHaveLength(2);
+    expect(result.events.every((event) => event.uncertain)).toBe(true);
+  });
+}
