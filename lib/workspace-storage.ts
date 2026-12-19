@@ -1,0 +1,109 @@
+import type { EvidenceDocument } from "./types";
+
+const DATABASE_NAME = "forensicquery-workspace";
+const DATABASE_VERSION = 1;
+const STORE_NAME = "workspaces";
+const ACTIVE_WORKSPACE_KEY = "active";
+const MAX_DOCUMENTS = 60;
+const MAX_DOCUMENT_CHARS = 500_000;
+const MAX_TOTAL_CHARS = 1_500_000;
+const MAX_PAGES = 250;
+
+function openDatabase(): Promise<IDBDatabase> {
+  if (typeof indexedDB === "undefined") {
+    return Promise.reject(new Error("Local browser storage is unavailable."));
+  }
+
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(STORE_NAME)) {
+        database.createObjectStore(STORE_NAME);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Could not open local workspace storage."));
+    request.onblocked = () => reject(new Error("Local workspace storage is blocked by another browser tab."));
+  });
+}
+
+function isEvidenceDocument(value: unknown): value is EvidenceDocument {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const document = value as Record<string, unknown>;
+  if (
+    typeof document.id !== "string" || !document.id.trim() || document.id.length > 120 ||
+    typeof document.title !== "string" || !document.title.trim() || document.title.length > 240 ||
+    typeof document.kind !== "string" || document.kind.length > 100 ||
+    typeof document.date !== "string" || document.date.length > 80 ||
+    !Number.isInteger(document.pages) || (document.pages as number) < 1 || (document.pages as number) > MAX_PAGES ||
+    typeof document.text !== "string" || document.text.length > MAX_DOCUMENT_CHARS ||
+    (document.source !== "demo" && document.source !== "upload")
+  ) return false;
+
+  if (document.pageTexts !== undefined) {
+    if (
+      !Array.isArray(document.pageTexts) ||
+      document.pageTexts.length !== document.pages ||
+      document.pageTexts.some((page) => typeof page !== "string" || page.length > MAX_DOCUMENT_CHARS)
+    ) return false;
+    return document.pageTexts.reduce((sum, page) => sum + page.length, 0) <= MAX_DOCUMENT_CHARS;
+  }
+
+  return document.text.length <= MAX_DOCUMENT_CHARS;
+}
+
+function validateWorkspace(value: unknown): EvidenceDocument[] {
+  if (!Array.isArray(value) || value.length > MAX_DOCUMENTS || !value.every(isEvidenceDocument)) {
+    throw new Error("The saved workspace is invalid or exceeds current limits. The saved data was left untouched.");
+  }
+
+  const ids = new Set<string>();
+  let totalChars = 0;
+  for (const document of value) {
+    if (ids.has(document.id)) {
+      throw new Error("The saved workspace contains duplicate source IDs. The saved data was left untouched.");
+    }
+    ids.add(document.id);
+    totalChars += document.pageTexts?.length
+      ? document.pageTexts.reduce((sum, page) => sum + page.length, 0)
+      : document.text.length;
+    if (totalChars > MAX_TOTAL_CHARS) {
+      throw new Error("The saved workspace exceeds current text limits. The saved data was left untouched.");
+    }
+  }
+
+  return value;
+}
+
+export async function loadWorkspace(): Promise<EvidenceDocument[] | null> {
+  const database = await openDatabase();
+  try {
+    const value = await new Promise<unknown>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).get(ACTIVE_WORKSPACE_KEY);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("Could not read the local workspace."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Local workspace read was aborted."));
+    });
+    return value === undefined ? null : validateWorkspace(value);
+  } finally {
+    database.close();
+  }
+}
+
+export async function saveWorkspace(documents: EvidenceDocument[]): Promise<void> {
+  const safeDocuments = validateWorkspace(documents);
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put(safeDocuments, ACTIVE_WORKSPACE_KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not save the local workspace."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Local workspace save was aborted."));
+    });
+  } finally {
+    database.close();
+  }
+}
