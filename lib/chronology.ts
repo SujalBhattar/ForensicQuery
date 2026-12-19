@@ -9,6 +9,7 @@ export type ChronologyEvent = {
   location: string;
   timeLabel: string;
   sortMinutes: number;
+  sortDate: number;
   uncertain: boolean;
   title: string;
   excerpt: string;
@@ -66,6 +67,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
               location,
               timeLabel: label,
               sortMinutes: minutes(first),
+              sortDate: Number.isNaN(Date.parse(doc.date)) ? 0 : Date.parse(doc.date),
               uncertain: Boolean(second) || /unclear|approximately/i.test(excerpt),
               title: eventTitle(excerpt),
               excerpt
@@ -84,6 +86,6 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
     });
   }
 
-  events.sort((a, b) => a.sortMinutes - b.sortMinutes || a.sourceId.localeCompare(b.sourceId));
+  events.sort((a, b) => a.sortDate - b.sortDate || a.sortMinutes - b.sortMinutes || a.sourceId.localeCompare(b.sourceId));
   return { events, approximate };
 }
