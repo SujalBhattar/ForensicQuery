@@ -27,7 +27,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 ## Current implementation
 
 - Next.js 15, React 19, TypeScript, Tailwind CSS.
-- PDF text extraction using the `pdf-parse` 2.x API, with page-by-page processing, page-aware locations, parser cleanup, per-page/aggregate text limits, and explicit warnings for pages without selectable text in mixed PDFs.
+- PDF text extraction using the `pdf-parse` 2.x API, with page-by-page processing, page-aware locations, parser cleanup, per-page/aggregate text limits, and detection of pages without selectable text. Scanned pages are rendered with PDF.js and OCR-processed locally in the browser with Tesseract.js (English); page provenance and recognition confidence are retained.
 - TXT, Markdown, and CSV ingestion.
 - Automatic local-only workspace persistence with bounded schema validation, versioned JSON backup export/import, per-source removal, and a confirmed reset to the fictional demo; no account sync or server-side evidence database.
 - Passage-level retrieval with term normalization and inverse-document-frequency weighting.
@@ -65,7 +65,7 @@ Never commit `.env.local` or expose the API key in client-side code. Without the
 
 ## Current limitations
 
-- PDF extraction handles selectable text; fully scanned PDFs are rejected with a clear message, and pages without selectable text inside mixed PDFs are retained and flagged as pages without selectable text. OCR itself is not yet implemented.
+- OCR is limited to 25 scanned pages per PDF. It runs in the browser; page images and recognized text are not uploaded for OCR, but the Tesseract worker/runtime and English language data are fetched from public asset hosts on first use. OCR confidence is a review aid, not a correctness guarantee. Verify every OCR-derived passage against the original PDF. Pages that remain unreadable stay explicitly flagged.
 - Evidence is persisted in browser-local IndexedDB on the current device and browser profile. It is not uploaded for storage, synced to an account, or encrypted by the application. Clearing site data or losing the browser profile can delete it; users can export and import versioned JSON backups. Backup files contain full document text and must be stored privately.
 - Authentication and deployment-grade per-user rate limiting are not implemented. Add platform-level access controls and a shared-store or edge rate limiter before exposing a Gemini-enabled instance to untrusted public traffic. The Gemini opt-in is a user-interface consent signal, not an access-control mechanism; direct API callers can request synthesis.
 - Retrieval is lexical with lightweight term normalization, not a trained forensic model.
