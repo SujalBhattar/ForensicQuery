@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildExtractiveAnswer, getEvidenceSearchTerms, searchEvidence } from "@/lib/retrieval";
-import { InvalidJsonBodyError, readBoundedJson, RequestBodyTooLargeError } from "@/lib/request-body";
+import { InvalidJsonBodyError, readBoundedJson, RequestBodyTimeoutError, RequestBodyTooLargeError } from "@/lib/request-body";
 import type { EvidenceDocument, EvidenceHit } from "@/lib/types";
 import { buildGroundedAnswer } from "@/lib/synthesis";
 
@@ -255,6 +255,9 @@ export async function POST(request: Request) {
     }));
     return NextResponse.json({ ...result, hits: compactHits, ...synthesis });
   } catch (error) {
+    if (error instanceof RequestBodyTimeoutError) {
+      return NextResponse.json({ error: "The request body took too long to upload. Please retry." }, { status: 408 });
+    }
     if (error instanceof RequestBodyTooLargeError) {
       return NextResponse.json({ error: "The request exceeds the current size limit." }, { status: 413 });
     }
