@@ -5,6 +5,7 @@ import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, Fil
 import { demoDocuments } from "@/lib/demo-data";
 import { searchEvidence } from "@/lib/retrieval";
 import { detectEvidenceReviewSignals } from "@/lib/evidence-review";
+import { buildCaseChronology } from "@/lib/chronology";
 import type { EvidenceDocument, QueryResult } from "@/lib/types";
 
 const suggested = [
@@ -24,9 +25,12 @@ export default function Home() {
   const [result, setResult] = useState<QueryResult>(() => searchEvidence(suggested[0], demoDocuments));
   const [showAll, setShowAll] = useState(false);
   const [selectedGraphDoc, setSelectedGraphDoc] = useState<string>("EV-001");
+  const [selectedChronologyEvent, setSelectedChronologyEvent] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
   const reviewSignals = detectEvidenceReviewSignals(documents);
+  const chronology = buildCaseChronology(documents);
+  const selectedTimelineEvent = chronology.events.find((event) => event.id === selectedChronologyEvent);
 
   async function handleFiles(files: FileList | null) {
     if (!files) return;
@@ -159,30 +163,29 @@ export default function Home() {
             <div className="mt-6 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-4">
               <div className="relative flex min-w-max gap-3">
                 <div className="absolute left-5 right-5 top-4 h-px bg-[#c9c6ba]"/>
-                {[
-                  {time:"16:10",title:"Inspection listed as pending",detail:"The east service entrance sensor inspection was recorded as pending.",source:"EV-003",kind:"Facilities log"},
-                  {time:"18:55",title:"Reception-area visit",detail:"A technician recorded a separate maintenance visit at reception. The entry does not identify work at the east entrance.",source:"EV-003",kind:"Facilities log"},
-                  {time:"19:40 / 19:48",title:"Corridor alert noted",detail:"The handwritten time is unclear and may read 19:40 or 19:48.",source:"EV-004",kind:"Shift notes",uncertain:true},
-                  {time:"19:42",title:"Access alarm recorded",detail:"The site supervisor recorded an access alarm at the east service entrance.",source:"EV-001",kind:"Incident report"},
-                  {time:"19:49",title:"Panel returned to normal",detail:"The incident report states that the alarm panel returned to normal status.",source:"EV-001",kind:"Incident report"}
-                ].map((event,index) => (
-                  <article key={event.time} className="relative w-[270px] shrink-0 snap-start border border-[#d9d7ce] bg-[#f8f7f2] p-4 pt-9">
-                    <span className={`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold tabular-nums">{event.time}</span>
-                      {event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}
-                    </div>
+                {chronology.events.map((event) => (
+                  <button key={event.id} onClick={() => { setSelectedChronologyEvent(event.id); setSelectedGraphDoc(event.sourceId); }} aria-pressed={selectedChronologyEvent === event.id} className={\`relative w-[270px] shrink-0 snap-start border p-4 pt-9 text-left transition \${selectedChronologyEvent === event.id ? "border-[#783d37] bg-[#f8f7f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d9d7ce] bg-[#f8f7f2] hover:border-[#a49c8c]"}\`}>
+                    <span className={\`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] \${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}\`}/>
+                    <div className="flex items-center justify-between gap-2"><span className="text-sm font-bold tabular-nums">{event.timeLabel}</span>{event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}</div>
                     <h3 className="serif mt-3 text-xl leading-snug">{event.title}</h3>
-                    <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#77786f]">{event.detail}</p>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3">
-                      <span className="text-[10px] text-[#8b887d]">{event.kind}</span>
-                      <span className="eyebrow text-[#783d37]">{event.source}</span>
-                    </div>
-                  </article>
+                    <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#77786f]">{event.excerpt}</p>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3"><span className="text-[10px] text-[#8b887d]">{event.sourceDate} · {event.location}</span><span className="eyebrow text-[#783d37]">{event.sourceId}</span></div>
+                  </button>
                 ))}
+                {chronology.events.length === 0 && <div className="w-full border border-dashed border-[#c9c6ba] p-6 text-xs text-[#77786f]">No explicit clock times were detected in the indexed documents. The source text remains available below.</div>}
               </div>
             </div>
-            <p className="text-[10px] leading-5 text-[#8b887d]">Chronology reflects what the fictional source documents record. It does not establish that separate entries describe the same event or that one event caused another.</p>
+            {selectedTimelineEvent && <div className="mt-2 border border-[#d9d7ce] bg-[#f8f7f2] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div className="eyebrow text-[#783d37]">Selected chronology entry / {selectedTimelineEvent.sourceId}</div><span className="text-[10px] text-[#8b887d]">{selectedTimelineEvent.sourceTitle} · {selectedTimelineEvent.location}</span></div>
+              <p className="mt-2 text-xs leading-5 text-[#55574f]">“{selectedTimelineEvent.excerpt}”</p>
+              <p className="mt-2 text-[10px] text-[#8b887d]">Recorded date: {selectedTimelineEvent.sourceDate}. This entry is shown as written in its source, not as an independently verified event.</p>
+            </div>}
+            {chronology.approximate.length > 0 && <div className="mt-3 border border-[#d9d7ce] bg-[#eeece4] p-4">
+              <div className="eyebrow text-[#8b642f]">Approximate / no clock time stated</div>
+              <p className="mt-1 text-[10px] leading-5 text-[#77786f]">These passages contain relative time language but no precise clock time. They are kept separate rather than assigned an invented position.</p>
+              <div className="mt-3 grid gap-2 md:grid-cols-2">{chronology.approximate.map((mention) => <button key={mention.id} onClick={() => setSelectedGraphDoc(mention.sourceId)} className="border-l-2 border-[#b47b36] bg-[#f8f7f2] p-3 text-left hover:bg-white"><div className="text-[10px] font-bold text-[#783d37]">{mention.sourceId} · {mention.location}</div><p className="mt-1 text-xs leading-5 text-[#55574f]">{mention.excerpt}</p><div className="mt-1 text-[10px] text-[#8b887d]">{mention.sourceTitle}</div></button>)}</div>
+            </div>}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] leading-5 text-[#8b887d]"><span>{chronology.events.length} timed entries · {chronology.approximate.length} approximate mentions · {documents.length} indexed sources</span><span>Chronology follows source dates and recorded times, not inferred event causation.</span></div>
           </section>
 
           {reviewSignals.length > 0 && <section className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
