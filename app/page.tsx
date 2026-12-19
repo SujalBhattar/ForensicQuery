@@ -52,6 +52,8 @@ export default function Home() {
   const inputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
   const sourceContextRef = useRef<HTMLDivElement>(null);
+  const answerAbortRef = useRef<AbortController | null>(null);
+  const answerRequestIdRef = useRef(0);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
   const evidenceReview = useMemo(() => detectEvidenceReviewSignals(documents), [documents]);
   const reviewSignals = evidenceReview.signals;
@@ -238,6 +240,10 @@ export default function Home() {
     if (!documentToRemove) return;
     if (!window.confirm(`Remove "${documentToRemove.title}" from the active workspace? This does not remove exported backup files.`)) return;
 
+    answerRequestIdRef.current += 1;
+    answerAbortRef.current?.abort();
+    answerAbortRef.current = null;
+    setLoading(false);
     const nextDocuments = documents.filter((document) => document.id !== documentId);
     setDocuments(nextDocuments);
     setResult(searchEvidence(question, nextDocuments));
@@ -328,7 +334,13 @@ export default function Home() {
   async function ask(value = question, sourceDocuments = documents) {
     if (!value.trim() || loading) return;
     const cleanQuestion = value.trim();
+    const requestId = ++answerRequestIdRef.current;
+    answerAbortRef.current?.abort();
+    const controller = new AbortController();
+    answerAbortRef.current = controller;
     setActiveHit(0);
+    setCompareLeft(0);
+    setCompareRight(1);
     setLoading(true);
     setAnswer("");
     setClaims([]);
@@ -337,9 +349,11 @@ export default function Home() {
       const response = await fetch("/api/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ question: cleanQuestion, allowExternalSynthesis, documents: sourceDocuments.map((doc) => doc.pageTexts?.length ? { ...doc, text: "" } : doc) })
       });
       const payload = await response.json();
+      if (requestId !== answerRequestIdRef.current) return;
       if (!response.ok) throw new Error(payload.error || "Unable to search evidence.");
       const hydratedHits = Array.isArray(payload.hits) ? payload.hits.map((hit: QueryResult["hits"][number]) => ({
         ...hit,
@@ -350,10 +364,14 @@ export default function Home() {
       setClaims(Array.isArray(payload.claims) ? payload.claims : []);
       setProvider(typeof payload.provider === "string" ? payload.provider : "extractive");
     } catch (error) {
+      if (controller.signal.aborted || requestId !== answerRequestIdRef.current) return;
       setResult({ question: cleanQuestion, hits: [], status: "insufficient" });
       setAnswer(error instanceof Error ? error.message : "Unable to search evidence.");
     } finally {
-      setLoading(false);
+      if (requestId === answerRequestIdRef.current) {
+        setLoading(false);
+        answerAbortRef.current = null;
+      }
     }
   }
 
