@@ -55,7 +55,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
         const matches = [...excerpt.matchAll(CLOCK_TIME)];
         if (matches.length) {
           matches.forEach((match, timeIndex) => {
-            const first = match[1];
+            const first = `${match[1]}:${match[2]}`;
             const second = match[3];
             const label = second ? `${first} / ${second}` : first;
             events.push({
