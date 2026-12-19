@@ -2,18 +2,134 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-html { background: #f2f0e9; overflow-x: hidden; }
-body { margin: 0; max-width: 100%; overflow-x: hidden; background: #f2f0e9; color: #20221f; font-family: Arial, Helvetica, sans-serif; }
-button, input { font: inherit; }
-::selection { background: #d8c4a6; color: #20221f; }
-.paper-grid {
-  background-image: linear-gradient(rgba(32,34,31,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(32,34,31,.035) 1px, transparent 1px);
-  background-size: 28px 28px;
+/* ForensicQuery design system: warm, precise, evidence-first. */
+:root {
+  color-scheme: light;
+  --fq-canvas: #f4f2ec;
+  --fq-paper: #fbfaf6;
+  --fq-panel: #eeece4;
+  --fq-ink: #242722;
+  --fq-muted: #6d7068;
+  --fq-line: #dedbd1;
+  --fq-line-strong: #cbc7bb;
+  --fq-accent: #78433d;
+  --fq-accent-deep: #60342f;
+  --fq-gold: #a8793e;
+  --fq-green: #64765a;
+  --fq-shadow: 0 14px 38px rgba(39, 37, 30, .055);
 }
-.serif { font-family: Georgia, "Times New Roman", serif; }
-.eyebrow { letter-spacing: .16em; text-transform: uppercase; font-size: 11px; font-weight: 700; }
+
+* { box-sizing: border-box; }
+html {
+  background: var(--fq-canvas);
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+body {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(210, 198, 174, .18), transparent 34rem),
+    var(--fq-canvas);
+  color: var(--fq-ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-feature-settings: "ss01" on, "cv11" on;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, textarea, select { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+::selection { background: #e1d0b7; color: var(--fq-ink); }
+
+/* Brand and editorial typography. */
+.serif {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  letter-spacing: -.025em;
+}
+.eyebrow {
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  font-size: 10px;
+  line-height: 1.5;
+  font-weight: 750;
+}
+.paper-grid {
+  background-image:
+    radial-gradient(ellipse at 86% 28%, rgba(120, 67, 61, .055), transparent 19rem),
+    linear-gradient(rgba(36, 39, 34, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(36, 39, 34, .035) 1px, transparent 1px);
+  background-size: auto, 30px 30px, 30px 30px;
+}
+
+/* The shell should feel calm and anchored while the workspace scrolls. */
+main > header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(251, 250, 246, .9);
+  border-color: var(--fq-line);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+main > header > div {
+  min-height: 70px;
+}
+main > div > aside {
+  background: linear-gradient(160deg, #eeece4 0%, #e9e6dd 100%);
+  border-color: var(--fq-line);
+}
+main > div > section {
+  min-width: 0;
+}
+main > div > section > .paper-grid {
+  padding-top: clamp(1.5rem, 3vw, 2.75rem);
+  padding-bottom: clamp(2rem, 4vw, 3.5rem);
+}
+
+/* Consistent interactive surfaces without changing component behavior. */
+main button {
+  border-radius: 7px;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+main button:not(:disabled):active { transform: translateY(1px); }
+main button:disabled { cursor: not-allowed; }
+main input,
+main textarea,
+main select {
+  border-radius: 6px;
+}
+main button:focus-visible,
+main input:focus-visible,
+main textarea:focus-visible,
+main select:focus-visible {
+  outline: 3px solid rgba(120, 67, 61, .28);
+  outline-offset: 3px;
+}
+
+/* Subtle lift for major content panels; avoid turning every row into a card. */
+main > div > section section,
+main > div > section aside > div {
+  scroll-margin-top: 6rem;
+}
+main [role="status"] {
+  overflow-wrap: anywhere;
+}
+main ::-webkit-scrollbar { width: 10px; height: 10px; }
+main ::-webkit-scrollbar-track { background: transparent; }
+main ::-webkit-scrollbar-thumb {
+  background: #c9c4b8;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+main ::-webkit-scrollbar-thumb:hover { background-color: #a9a294; }
 
 /* Keep keyboard navigation visible across the workspace. */
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
@@ -21,7 +137,16 @@ button, input { font: inherit; }
   outline-offset: 3px;
 }
 
-/* Respect operating-system motion preferences. */
+/* Responsive refinements. */
+@media (min-width: 1024px) {
+  main > div > aside {
+    min-height: calc(100vh - 70px);
+  }
+}
+@media (max-width: 640px) {
+  main > header > div { min-height: 62px; }
+  .paper-grid { background-size: auto, 24px 24px, 24px 24px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
