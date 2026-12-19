@@ -37,7 +37,7 @@ describe("workspace backup format", () => {
   });
 
   it("rejects oversized backup input before parsing", () => {
-    expect(() => parseWorkspaceBackup(" ".repeat(8 * 1024 * 1024 + 1)))
-      .toThrow("exceeds the 8 MB import limit");
+    expect(() => parseWorkspaceBackup(" ".repeat(12 * 1024 * 1024 + 1)))
+      .toThrow("exceeds the 12 MB import limit");
   });
 });
