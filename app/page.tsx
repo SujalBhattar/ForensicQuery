@@ -18,6 +18,8 @@ export default function Home() {
   const [documents, setDocuments] = useState<EvidenceDocument[]>(demoDocuments);
   const [question, setQuestion] = useState(suggested[0]);
   const [activeHit, setActiveHit] = useState(0);
+  const [compareLeft, setCompareLeft] = useState(0);
+  const [compareRight, setCompareRight] = useState(1);
   const [loading, setLoading] = useState(false);
   const [answer, setAnswer] = useState("");
   const [claims, setClaims] = useState<Array<{ text: string; sourceIds: string[] }>>([]);
@@ -297,6 +299,28 @@ export default function Home() {
                     <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-[#8b887d]">Lexical relevance · {(hit.score * 100).toFixed(0)}%</span><span className="flex items-center gap-1 text-[10px] font-bold text-[#783d37]">Inspect source <ArrowUpRight size={12}/></span></div>
                   </button>)}</div>
                   {selectedHit && <div className="mt-4 border border-[#d9d7ce] bg-[#f8f7f2] p-4"><div className="eyebrow text-[#783d37]">Original source context</div><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><div className="text-xs font-bold">{selectedHit.document.title}</div><div className="text-[10px] text-[#8b887d]">{selectedHit.location} · {selectedHit.document.kind}</div></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#55574f]">{selectedSourceText}</p><div className="mt-3 border-t border-[#e3e1d8] pt-2 text-[10px] text-[#8b887d]">Original extracted text · Compare this context with the cited excerpt above.</div></div>}
+                  {result.hits.length >= 2 && <section className="mt-8 border border-[#c9c6ba] bg-[#eeece4] p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div><div className="eyebrow text-[#783d37]">Side-by-side source review</div><h3 className="serif mt-2 text-2xl">Compare retrieved passages.</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#77786f]">Place two retrieved records beside each other. Compare wording and context yourself; similarity or difference is not a finding of fact.</p></div>
+                      <span className="border border-[#d5c9b4] bg-[#f8f7f2] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[#8b642f]">Manual review</span>
+                    </div>
+                    <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                      {[{label:"Record A",value:compareLeft,onChange:setCompareLeft},{label:"Record B",value:compareRight,onChange:setCompareRight}].map((choice) => {
+                        const hit = result.hits[choice.value] ?? result.hits[0];
+                        return <article key={choice.label} className="min-w-0 border border-[#d9d7ce] bg-[#f8f7f2] p-4">
+                          <label className="eyebrow text-[#8b887d]" htmlFor={choice.label === "Record A" ? "compare-record-a" : "compare-record-b"}>{choice.label} / Select source</label>
+                          <select id={choice.label === "Record A" ? "compare-record-a" : "compare-record-b"} value={choice.value} onChange={(event) => choice.onChange(Number(event.target.value))} className="mt-2 w-full min-w-0 border border-[#d9d7ce] bg-white px-3 py-2 text-xs outline-none focus:border-[#783d37]">
+                            {result.hits.map((option,index) => <option key={option.document.id + index} value={index}>{option.document.id} · {option.document.title} · {option.location}</option>)}
+                          </select>
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e1d8] pb-3"><span className="text-xs font-bold text-[#783d37]">{hit.document.id}</span><span className="text-[10px] text-[#8b887d]">{hit.location} · {hit.document.kind}</span></div>
+                          <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[#41433d]">“{hit.excerpt}”</p>
+                          <div className="mt-4 border-t border-[#e3e1d8] pt-3"><div className="eyebrow text-[#8b887d]">Source record</div><div className="mt-1 text-xs font-semibold">{hit.document.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{hit.document.date} · Retrieved passage · {(hit.score * 100).toFixed(0)}% lexical relevance</div><button onClick={() => setActiveHit(choice.value)} className="mt-3 text-[10px] font-bold text-[#783d37] underline underline-offset-4 hover:text-[#5f302c]">Open in source context ↓</button></div>
+                        </article>;
+                      })}
+                    </div>
+                    {compareLeft === compareRight && <p className="mt-3 text-[10px] text-[#8b642f]">Both columns currently show the same retrieved passage. Choose a different source in one column to compare records.</p>}
+                    <p className="mt-3 border-t border-[#d7d4c9] pt-3 text-[10px] leading-5 text-[#8b887d]">ForensicQuery displays retrieved text and source metadata only. It does not automatically decide whether records agree, conflict, or describe the same event.</p>
+                  </section>}
                 </div> : <div className="my-5 border border-[#d8c6a9] bg-[#f6f0e5] p-5"><div className="flex items-center gap-2 text-xs font-bold text-[#8b642f]"><CircleHelp size={16}/> Insufficient evidence</div><p className="serif mt-3 text-2xl">The record doesn't support a reliable answer yet.</p><p className="mt-2 text-xs leading-5 text-[#77786f]">{answer || "No passage met the current retrieval threshold. Try a different wording or add more source documents. ForensicQuery will not fill gaps with guesses."}</p></div>}
               </div>
             </div>
