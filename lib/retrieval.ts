@@ -92,7 +92,7 @@ function collectPassages(documents: EvidenceDocument[]): Passage[] {
       splitPassages(pageText).map((excerpt, index) => ({
         document,
         excerpt,
-        location: document.pageTexts?.length ? `p. ${pageIndex + 1}` : `text excerpt ${index + 1}`,
+        location: document.pageTexts?.length ? `p. ${pageIndex + 1}` : `text excerpt ${index + 1} · locate by quote`,
         tokens: terms(excerpt)
       }))
     );
