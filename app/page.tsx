@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud, AlertTriangle } from "lucide-react";
 import { demoDocuments } from "@/lib/demo-data";
 import { searchEvidence } from "@/lib/retrieval";
@@ -43,8 +43,8 @@ export default function Home() {
   const inputRef = useRef<HTMLInputElement>(null);
   const sourceContextRef = useRef<HTMLDivElement>(null);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
-  const reviewSignals = detectEvidenceReviewSignals(documents);
-  const chronology = buildCaseChronology(documents);
+  const reviewSignals = useMemo(() => detectEvidenceReviewSignals(documents), [documents]);
+  const chronology = useMemo(() => buildCaseChronology(documents), [documents]);
   const selectedTimelineEvent = chronology.events.find((event) => event.id === selectedChronologyEvent);
 
   async function handleFiles(files: FileList | null) {
