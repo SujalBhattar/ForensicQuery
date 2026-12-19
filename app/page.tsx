@@ -65,7 +65,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!storageReady || storageStatus === "error") return;
+    if (!storageReady) return;
     let active = true;
     setStorageStatus("saving");
     saveWorkspace(documents)
@@ -82,7 +82,7 @@ export default function Home() {
         }
       });
     return () => { active = false; };
-  }, [documents, storageReady, storageStatus]);
+  }, [documents, storageReady]);
 
   async function handleFiles(files: FileList | null) {
     if (!files || uploading) return;
