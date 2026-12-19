@@ -1,5 +1,6 @@
 import { createWorker } from "tesseract.js";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
+import { getOcrRenderScale } from "./ocr-rendering";
 
 export type OcrProgress = {
   page: number;
@@ -15,8 +16,6 @@ export type OcrPageResult = {
 };
 
 const MAX_OCR_PAGES = 25;
-const MAX_RENDER_DIMENSION = 2_400;
-const RENDER_SCALE = 1.6;
 
 let workerConfigured = false;
 
@@ -65,30 +64,33 @@ export async function recognizeScannedPdfPages(
       onProgress?.({ page: pageNumber, completed: index, total: requestedPages.length, phase: "rendering" });
 
       const page = await pdf.getPage(pageNumber);
-      const baseViewport = page.getViewport({ scale: 1 });
-      const scale = Math.min(RENDER_SCALE, MAX_RENDER_DIMENSION / Math.max(baseViewport.width, baseViewport.height));
-      const viewport = page.getViewport({ scale: Math.max(0.5, scale) });
       const canvas = document.createElement("canvas");
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      const context = canvas.getContext("2d", { alpha: false });
-      if (!context) throw new Error("This browser could not prepare a page image for OCR.");
+      try {
+        const baseViewport = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({
+          scale: getOcrRenderScale(baseViewport.width, baseViewport.height)
+        });
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error("This browser could not prepare a page image for OCR.");
 
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
-      onProgress?.({ page: pageNumber, completed: index, total: requestedPages.length, phase: "recognizing" });
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        onProgress?.({ page: pageNumber, completed: index, total: requestedPages.length, phase: "recognizing" });
 
-      const recognized = await worker.recognize(canvas);
-      results.push({
-        page: pageNumber,
-        text: recognized.data.text.trim(),
-        confidence: Math.max(0, Math.min(100, recognized.data.confidence))
-      });
-
-      canvas.width = 0;
-      canvas.height = 0;
-      page.cleanup();
+        const recognized = await worker.recognize(canvas);
+        results.push({
+          page: pageNumber,
+          text: recognized.data.text.trim(),
+          confidence: Math.max(0, Math.min(100, recognized.data.confidence))
+        });
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup();
+      }
       onProgress?.({ page: pageNumber, completed: index + 1, total: requestedPages.length, phase: "complete" });
     }
 
