@@ -64,6 +64,21 @@ describe("ForensicQuery evidence retrieval", () => {
     })).toBe(true);
   });
 
+  it("normalizes tabs and line breaks inside a passage", () => {
+    const document = {
+      id: "SPACE-1",
+      title: "Whitespace record",
+      kind: "Log",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: "The sensor\\tinspection\\nremained pending in the north corridor."
+    };
+    const result = searchEvidence("sensor inspection pending north corridor", [document]);
+    expect(result.hits.length).toBeGreaterThan(0);
+    expect(result.hits[0].excerpt).toBe("The sensor inspection remained pending in the north corridor.");
+  });
+
   it("does not invent a narrative in extractive fallback mode", () => {
     const result = searchEvidence("sensor inspection completed", demoDocuments);
     const answer = buildExtractiveAnswer(result.hits);
