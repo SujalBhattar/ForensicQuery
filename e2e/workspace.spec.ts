@@ -69,7 +69,7 @@ test("uploads a text source and restores it after reload", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "Show Evidence section" }).click();
   await expect(page.getByText("browser-e2e-note.txt", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Evidence workspace")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Evidence workspace", exact: true })).toBeVisible();
 });
 
 test("abstains when the fictional record does not support a question", async ({ page }) => {
