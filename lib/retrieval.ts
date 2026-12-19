@@ -23,11 +23,32 @@ function terms(value: string): string[] {
     .filter((word) => word.length > 1 && !STOP_WORDS.has(word)) ?? [];
 }
 
+const MAX_PASSAGE_CHARS = 1_800;
+const PASSAGE_OVERLAP_CHARS = 180;
+
+function splitLongPassage(value: string): string[] {
+  const chunks: string[] = [];
+  let remaining = value.trim();
+
+  while (remaining.length > MAX_PASSAGE_CHARS) {
+    let boundary = remaining.lastIndexOf(" ", MAX_PASSAGE_CHARS);
+    if (boundary < MAX_PASSAGE_CHARS * 0.6) boundary = MAX_PASSAGE_CHARS;
+    const chunk = remaining.slice(0, boundary).trim();
+    if (chunk.length > 20) chunks.push(chunk);
+    const nextStart = Math.max(0, boundary - PASSAGE_OVERLAP_CHARS);
+    remaining = remaining.slice(nextStart).trim();
+  }
+
+  if (remaining.length > 20) chunks.push(remaining);
+  return chunks;
+}
+
 function splitPassages(text: string): string[] {
   return text
-    .split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z0-9])/)
-    .map((part) => part.replace(/\s+/g, " ").trim())
-    .filter((part) => part.length > 20);
+    .split(/\\n{2,}|(?<=[.!?])\\s+(?=[A-Z0-9])/)
+    .map((part) => part.replace(/\\s+/g, " ").trim())
+    .filter((part) => part.length > 20)
+    .flatMap(splitLongPassage);
 }
 
 type Passage = {
