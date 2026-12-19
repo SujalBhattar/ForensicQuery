@@ -277,3 +277,25 @@ main [aria-current="page"] {
 @media (max-width: 640px) {
   .fq-answer-panel { padding: 1rem; }
 }
+
+
+/* Navigation controls are always interactive and visibly indicate the active view. */
+main nav[aria-label="Main workspace"] {
+  pointer-events: auto;
+}
+main nav[aria-label="Main workspace"] button {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+main nav[aria-label="Main workspace"] button[aria-current="page"] {
+  background: #eee8dd;
+  color: #783d37;
+  box-shadow: inset 0 -2px 0 var(--fq-accent);
+}
+main nav[aria-label="Main workspace"] button:focus-visible {
+  outline: 2px solid #8b5e34;
+  outline-offset: 2px;
+}
