@@ -34,6 +34,40 @@ function eventTitle(excerpt: string): string {
   return "Timed record entry";
 }
 
+const MONTHS: Record<string, number> = {
+  jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+  apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
+  aug: 7, august: 7, sep: 8, sept: 8, september: 8, oct: 9,
+  october: 9, nov: 10, november: 10, dec: 11, december: 11
+};
+
+function parseSourceDate(value: string): number {
+  const normalized = value.trim();
+  if (!normalized || /^date unavailable$/i.test(normalized)) return Number.MAX_SAFE_INTEGER;
+
+  const iso = normalized.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  if (iso) {
+    const year = Number(iso[1]);
+    const month = Number(iso[2]) - 1;
+    const day = Number(iso[3]);
+    const date = new Date(Date.UTC(year, month, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day
+      ? date.getTime()
+      : Number.MAX_SAFE_INTEGER;
+  }
+
+  const textual = normalized.match(/^(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4})$/);
+  if (!textual) return Number.MAX_SAFE_INTEGER;
+  const day = Number(textual[1]);
+  const month = MONTHS[textual[2].toLowerCase()];
+  const year = Number(textual[3]);
+  if (month === undefined) return Number.MAX_SAFE_INTEGER;
+  const date = new Date(Date.UTC(year, month, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day
+    ? date.getTime()
+    : Number.MAX_SAFE_INTEGER;
+}
+
 function minutes(value: string): number {
   const [hours, mins] = value.split(":").map(Number);
   return hours * 60 + mins;
@@ -74,7 +108,7 @@ export function buildCaseChronology(documents: EvidenceDocument[]): {
               location,
               timeLabel: label,
               sortMinutes: minutes(first),
-              sortDate: Number.isNaN(Date.parse(doc.date)) ? Number.MAX_SAFE_INTEGER : Date.parse(doc.date),
+              sortDate: parseSourceDate(doc.date),
               uncertain: Boolean(second) || /unclear|approximately/i.test(excerpt),
               title: eventTitle(excerpt),
               excerpt
