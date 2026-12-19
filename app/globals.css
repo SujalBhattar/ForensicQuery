@@ -203,3 +203,51 @@ main [aria-current="page"] {
     backdrop-filter: blur(14px);
   }
 }
+
+
+/* Keep secondary workspace actions available without competing with evidence. */
+.fq-disclosure {
+  border: 1px solid #d9d7ce;
+  background: rgba(248, 247, 242, .72);
+}
+.fq-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: .75rem .9rem;
+  color: #383a34;
+  cursor: pointer;
+  list-style: none;
+}
+.fq-disclosure > summary::-webkit-details-marker { display: none; }
+.fq-disclosure > summary span {
+  display: grid;
+  gap: .2rem;
+}
+.fq-disclosure > summary strong {
+  font-size: .72rem;
+  letter-spacing: .015em;
+}
+.fq-disclosure > summary small {
+  color: #77766d;
+  font-size: .62rem;
+}
+.fq-disclosure > summary svg {
+  flex: 0 0 auto;
+  color: #783d37;
+  transition: transform .18s ease;
+}
+.fq-disclosure[open] > summary {
+  border-bottom: 1px solid #e3e0d6;
+}
+.fq-disclosure[open] > summary svg { transform: rotate(180deg); }
+.fq-disclosure-content { padding: .75rem; }
+.fq-disclosure > summary:focus-visible {
+  outline: 2px solid #8b5e34;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fq-disclosure > summary svg { transition: none; }
+}
