@@ -54,6 +54,8 @@ Use only the synthetic examples below. These checks evaluate software behavior, 
 | API-04 | File over the configured size limit. | Rejected within the documented request limit; parsing is not needlessly started. |
 | API-05 | PDF exceeding the configured page limit. | Rejected with a clear message and bounded resource use. |
 | API-07 | A mixed PDF has selectable text on some pages and no selectable text on others. | All page slots remain aligned, aggregate text excludes empty slots, and the exact pages without selectable text are reported. |
+| API-08 | A scanned PDF page is processed with browser OCR. | OCR text remains attached to its original page number, confidence is recorded, and page images are not uploaded to an OCR service. |
+| API-09 | OCR fails or exceeds the per-file page limit. | Selectable text remains available where possible, unreadable pages stay flagged, and the UI reports the bounded failure. |
 | API-06 | Repeated requests beyond the deployment-configured rate limit. | Once a shared-store or edge limiter is deployed, return 429 without echoing API keys or sensitive evidence. This is not implemented by the prototype itself. |
 
 ## 6. Local workspace persistence
