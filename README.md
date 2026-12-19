@@ -48,11 +48,27 @@ npm run dev
 
 Open http://localhost:3000.
 
-Run retrieval tests:
+Run unit and API tests:
 
 ```bash
 npm test
 ```
+
+Run browser end-to-end tests (requires a production build and Chromium):
+
+```bash
+npm run build
+npx playwright install chromium
+npm run start
+```
+
+In a second terminal, run:
+
+```bash
+npm run test:e2e
+```
+
+CI runs the browser suite automatically after the production build.
 
 Create a local `.env.local` only if you want to make optional Gemini synthesis available. It remains off until the user enables it in the workspace:
 
