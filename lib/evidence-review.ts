@@ -9,14 +9,16 @@ export type EvidenceReviewSignal = {
   confidence: "review";
 };
 
-export type EvidenceReviewResult = { signals: EvidenceReviewSignal[]; omittedCount: number };
+export type EvidenceReviewResult = { signals: EvidenceReviewSignal[]; omittedCount: number; analysisTruncated: boolean };
 
 type Passage = EvidenceReviewSignal["sources"][number] & { text: string; tokens: Set<string> };
 
 const STOP = new Set(["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","reported","show","tell","please","according","record","records","document","documents","evidence","case","file","files","on","in","do","is","it","at","to","of","by","as","or","be","not","no","a","an","their","they","there","had","has"]);
 const EVENT_WORDS = new Set(["alert","alarm","inspection","sensor","visit","maintenance","panel","entrance","corridor"]);
 const DIRECTION_WORDS = new Set(["east","west","north","south","northeast","northwest","southeast","southwest"]);
-const TIME = /\b(?:at\s+)?(\d{1,2}:\d{2})(?:\s*(?:or|\/)\s*(\d{1,2}:\d{2}))?/i;
+const TIME = /\b(?:at\s+)?(\d{1,2}:\d{2})(?!\d)(?:\s*(?:or|\/)\s*(\d{1,2}:\d{2})(?!\d))?/i;
+const MAX_CANDIDATE_PAIRS = 5_000;
+const MAX_BUCKET_SIZE = 200;
 
 function validClock(value: string): boolean {
   const [hours, minutes] = value.split(":").map(Number);
@@ -61,6 +63,7 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
   const signals: EvidenceReviewSignal[] = [];
 
   const candidatePairs = new Set<string>();
+  let analysisTruncated = false;
   const byEventToken = new Map<string, number[]>();
   const alertItems: number[] = [];
 
@@ -76,17 +79,30 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
   }
 
   function addPairs(indices: number[]) {
+    if (indices.length > MAX_BUCKET_SIZE) {
+      analysisTruncated = true;
+      return;
+    }
     for (let left = 0; left < indices.length; left++) {
       for (let right = left + 1; right < indices.length; right++) {
         const i = indices[left];
         const j = indices[right];
-        if (items[i].id !== items[j].id) candidatePairs.add(`${i}:${j}`);
+        if (items[i].id === items[j].id) continue;
+        candidatePairs.add(`${i}:${j}`);
+        if (candidatePairs.size >= MAX_CANDIDATE_PAIRS) {
+          analysisTruncated = true;
+          return;
+        }
       }
     }
   }
 
-  for (const indices of byEventToken.values()) addPairs(indices);
-  addPairs(alertItems);
+  for (const indices of byEventToken.values()) {
+    addPairs(indices);
+    if (candidatePairs.size >= MAX_CANDIDATE_PAIRS) break;
+  }
+  if (candidatePairs.size < MAX_CANDIDATE_PAIRS) addPairs(alertItems);
+  else analysisTruncated = true;
 
   for (const key of candidatePairs) {
     const [i, j] = key.split(":").map(Number);
@@ -137,6 +153,15 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
     }
   }
 
-  const uniqueSignals = signals.filter((signal, index, all) => all.findIndex((item) => item.id === signal.id) === index);
-  return { signals: uniqueSignals.slice(0, 12), omittedCount: Math.max(0, uniqueSignals.length - 12) };
+  const seen = new Set<string>();
+  const uniqueSignals = signals.filter((signal) => {
+    if (seen.has(signal.id)) return false;
+    seen.add(signal.id);
+    return true;
+  });
+  return {
+    signals: uniqueSignals.slice(0, 12),
+    omittedCount: Math.max(0, uniqueSignals.length - 12),
+    analysisTruncated
+  };
 }
