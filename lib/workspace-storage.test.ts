@@ -15,6 +15,7 @@ function deleteDatabase(): Promise<void> {
 
 afterEach(async () => {
   await deleteDatabase();
+  await loadWorkspace();
 });
 
 describe("local workspace storage", () => {
