@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PDFParse } from "pdf-parse";
-import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/request-body";
+import { readBoundedBody, RequestBodyTimeoutError, RequestBodyTooLargeError } from "@/lib/request-body";
 import { hasPdfHeader } from "@/lib/pdf-validation";
 import { withTimeout } from "@/lib/async-timeout";
 
@@ -106,6 +106,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ text, pages: pageTexts, pagesWithoutText });
   } catch (error) {
+    if (error instanceof RequestBodyTimeoutError) {
+      return NextResponse.json({ error: "The PDF upload took too long. Please retry." }, { status: 408 });
+    }
     if (error instanceof RequestBodyTooLargeError || extractionLimitExceeded) {
       return NextResponse.json({ error: "The upload exceeds the current size or extraction limits." }, { status: 413 });
     }
