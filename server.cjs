@@ -61,10 +61,11 @@ async function main() {
       return;
     }
     if (!authorized(request)) {
-      if (authFailures.size > 1000) {
+      if (authFailures.size >= 1000 && !authFailures.has(clientIp)) {
         for (const [ip, entry] of authFailures) {
           if (now - entry.startedAt >= AUTH_WINDOW_MS) authFailures.delete(ip);
         }
+        if (authFailures.size >= 1000) authFailures.delete(authFailures.keys().next().value);
       }
       const current = authFailures.get(clientIp);
       authFailures.set(clientIp, current
