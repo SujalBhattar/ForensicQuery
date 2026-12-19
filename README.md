@@ -22,7 +22,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 - The system must not infer identity, guilt, motive, or causation from association.
 - Uploaded material is held in browser memory for the current session; it is sent to the answer endpoint only when a question is submitted.
 - The default answer mode is extractive and requires no external AI API.
-- Optional Gemini synthesis is server-side and requires both `GEMINI_API_KEY` and explicit user opt-in. When enabled, the question and retrieved excerpts are sent to Google Gemini. Without opt-in, the system uses evidence-only processing. Model-generated claims are restricted to retrieved source references; if synthesis fails, the system falls back to extractive evidence.
+- Optional Gemini synthesis is server-side and requires both `GEMINI_API_KEY` and explicit user opt-in. When enabled, the question, retrieved excerpts, and their source labels and locations are sent to Google Gemini. Without opt-in, the system uses evidence-only processing. Model-generated claims are restricted to retrieved source references; if synthesis fails, the system falls back to extractive evidence.
 
 ## Current implementation
 
