@@ -24,6 +24,14 @@ describe("case chronology", () => {
     expect(result.events).toHaveLength(0);
   });
 
+  it("rejects an alternative-time range if either reading is impossible", () => {
+    const invalidHour = buildCaseChronology([document("The handwritten time may read 19:40 or 29:48.")]);
+    const invalidMinute = buildCaseChronology([document("The handwritten time may read 19:40 or 19:68.")]);
+
+    expect(invalidHour.events).toHaveLength(0);
+    expect(invalidMinute.events).toHaveLength(0);
+  });
+
   it("preserves uncertain alternative times", () => {
     const result = buildCaseChronology([document("The handwritten time is unclear and may read 19:40 or 19:48.")]);
     expect(result.events).toHaveLength(1);
