@@ -72,7 +72,7 @@ describe("ForensicQuery evidence retrieval", () => {
       date: "14 Oct",
       pages: 1,
       source: "upload" as const,
-      text: "The sensor\\tinspection\\nremained pending in the north corridor."
+      text: "The sensor\tinspection\nremained pending in the north corridor."
     };
     const result = searchEvidence("sensor inspection pending north corridor", [document]);
     expect(result.hits.length).toBeGreaterThan(0);
