@@ -590,42 +590,63 @@ export default function Home() {
             </aside>
           </section>
 
-          <section data-section="timeline" hidden={activeSection !== "timeline"} className="mt-7 border-t border-[#d9d7ce] pt-7">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+          <section data-section="timeline" hidden={activeSection !== "timeline"} className="mt-7 min-w-0 border-t border-[#d9d7ce] pt-7">
+            <div className="border-b border-[#d9d7ce] pb-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="eyebrow text-[#783d37]">{isDemoWorkspace ? "Northbridge / 14 October 2026" : "User-supplied evidence / recorded dates"}</div>
+                  <h2 className="serif mt-2 text-4xl tracking-tight sm:text-5xl">Evidence timeline</h2>
+                  <p className="mt-3 max-w-2xl text-sm leading-6 text-[#62645d]">A chronological view of what the indexed records actually say. Select an entry to inspect its source context; uncertain times remain clearly marked.</p>
+                </div>
+                <div className="border-l-2 border-[#b47b36] pl-3">
+                  <div className="eyebrow text-[#8b642f]">Chronology method</div>
+                  <div className="mt-1 text-xs font-semibold">Recorded time only</div>
+                  <div className="mt-1 text-[10px] text-[#68665e]">No event order is inferred</div>
+                </div>
+              </div>
+              <div className="mt-6 grid gap-px border border-[#d9d7ce] bg-[#d9d7ce] sm:grid-cols-3">
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Timed entries</div><div className="serif mt-1 text-3xl tabular-nums">{chronology.events.length}</div><div className="mt-1 text-[10px] text-[#68665e]">Explicit clock times found</div></div>
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Approximate mentions</div><div className="serif mt-1 text-3xl tabular-nums">{chronology.approximate.length}</div><div className="mt-1 text-[10px] text-[#68665e]">Kept separate from timed events</div></div>
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Indexed sources</div><div className="serif mt-1 text-3xl tabular-nums">{documents.length}</div><div className="mt-1 text-[10px] text-[#68665e]">Available in this workspace</div></div>
+              </div>
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+              <div><div className="eyebrow text-[#783d37]">Recorded sequence</div><h3 className="serif mt-1 text-2xl">Events in the source record</h3></div>
+              <div className="text-[10px] font-semibold uppercase tracking-[.12em] text-[#68665e]">Oldest to newest · source-linked</div>
+            </div>
+            {chronology.events.length > 0 ? <div className="fq-timeline-grid mt-4 grid min-w-0 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+              {(showAllTimeline ? chronology.events : chronology.events.slice(0, 100)).map((event, index) => (
+                <button key={event.id} onClick={() => { setSelectedChronologyEvent(event.id); setSelectedGraphDoc(event.sourceId); }} aria-pressed={selectedChronologyEvent === event.id} className={`relative min-w-0 border p-4 text-left transition ${selectedChronologyEvent === event.id ? "border-[#783d37] bg-[#f8f7f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d9d7ce] bg-[#f8f7f2] hover:border-[#a49c8c] hover:bg-white"}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-sm font-bold tabular-nums"><span className={`h-2 w-2 rounded-full ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>{event.timeLabel}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#68665e]">Entry {String(index + 1).padStart(2, "0")}</span>
+                  </div>
+                  <h4 className="serif mt-4 text-xl leading-snug">{event.title}</h4>
+                  <p className="mt-2 min-h-[4.5rem] text-xs leading-5 text-[#62645d]">{event.excerpt}</p>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e3e1d8] pt-3">
+                    <span className="text-[10px] text-[#68665e]">{event.eventDate} · {event.location}</span>
+                    <span className="eyebrow text-[#783d37]">{event.sourceId}</span>
+                  </div>
+                  {event.uncertain && <div className="mt-3 inline-flex border border-[#e2d5bf] bg-[#f6f0e5] px-2 py-1 text-[10px] font-semibold text-[#8b642f]">Time is approximate</div>}
+                </button>
+              ))}
+            </div> : <div className="mt-4 border border-dashed border-[#c9c6ba] bg-[#f8f7f2] p-8"><div className="eyebrow text-[#8b642f]">No timed entries detected</div><p className="serif mt-2 text-2xl">The documents do not state an explicit clock time.</p><p className="mt-2 max-w-xl text-xs leading-5 text-[#62645d]">The extracted source text remains available in Evidence. Relative references such as “later that day” are not assigned invented timestamps.</p></div>}
+            {chronology.events.length > 100 && <div className="mt-4 text-center"><button type="button" onClick={() => setShowAllTimeline((value) => !value)} className="border border-[#d9d7ce] bg-[#f8f7f2] px-5 py-3 text-xs font-semibold text-[#783d37] hover:border-[#783d37]">{showAllTimeline ? "Show first 100 entries" : `Show all ${chronology.events.length} entries`}</button></div>}
+            {selectedTimelineEvent && <div className="mt-5 grid gap-4 border border-[#d9d7ce] bg-[#eeece4] p-5 lg:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)]">
               <div>
-                <div className="eyebrow text-[#783d37]">{isDemoWorkspace ? "Northbridge / 14 October 2026" : "User-supplied evidence / recorded dates"}</div>
-                <h2 className="serif mt-2 text-3xl tracking-tight">Evidence timeline</h2>
-                <p className="mt-2 max-w-xl text-xs leading-5 text-[#62645d]">A source-led sequence of recorded entries. Scroll horizontally to explore; close timestamps remain distinct where the records disagree.</p>
+                <div className="eyebrow text-[#783d37]">Selected chronology entry / {selectedTimelineEvent.sourceId}</div>
+                <h3 className="serif mt-2 text-2xl">{selectedTimelineEvent.title}</h3>
+                <div className="mt-3 space-y-2 text-xs text-[#62645d]"><p><strong className="text-[#41433d]">Recorded time:</strong> {selectedTimelineEvent.timeLabel}</p><p><strong className="text-[#41433d]">Event date:</strong> {selectedTimelineEvent.eventDate}</p><p><strong className="text-[#41433d]">Source file date:</strong> {selectedTimelineEvent.sourceDate}</p><p><strong className="text-[#41433d]">Location:</strong> {selectedTimelineEvent.location}</p></div>
               </div>
-              <div className="text-[10px] font-semibold uppercase tracking-[.14em] text-[#68665e]">Scroll to explore&nbsp; →</div>
-            </div>
-            <div className="mt-6 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-4">
-              <div className="relative flex min-w-max gap-3">
-                <div className="absolute left-5 right-5 top-4 h-px bg-[#c9c6ba]"/>
-                {(showAllTimeline ? chronology.events : chronology.events.slice(0, 100)).map((event) => (
-                  <button key={event.id} onClick={() => { setSelectedChronologyEvent(event.id); setSelectedGraphDoc(event.sourceId); }} aria-pressed={selectedChronologyEvent === event.id} className={`relative w-[270px] shrink-0 snap-start border p-4 pt-9 text-left transition ${selectedChronologyEvent === event.id ? "border-[#783d37] bg-[#f8f7f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d9d7ce] bg-[#f8f7f2] hover:border-[#a49c8c]"}`}>
-                    <span className={`absolute left-4 top-[11px] z-10 h-2.5 w-2.5 rounded-full ring-4 ring-[#f2f0e9] ${event.uncertain ? "bg-[#b47b36]" : "bg-[#783d37]"}`}/>
-                    <div className="flex items-center justify-between gap-2"><span className="text-sm font-bold tabular-nums">{event.timeLabel}</span>{event.uncertain && <span className="text-[10px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}</div>
-                    <h3 className="serif mt-3 text-xl leading-snug">{event.title}</h3>
-                    <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#62645d]">{event.excerpt}</p>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3"><span className="text-[10px] text-[#68665e]">{event.eventDate} · {event.location}</span><span className="eyebrow text-[#783d37]">{event.sourceId}</span></div>
-                  </button>
-                ))}
-                {chronology.events.length === 0 && <div className="w-full border border-dashed border-[#c9c6ba] p-6 text-xs text-[#62645d]">No explicit clock times were detected in the indexed documents. The source text remains available below.</div>}
-                {chronology.events.length > 100 && <button type="button" onClick={() => setShowAllTimeline((value) => !value)} className="shrink-0 self-start border border-[#d9d7ce] bg-[#f8f7f2] px-4 py-3 text-xs font-semibold text-[#783d37]">{showAllTimeline ? "Show first 100 entries" : `Show all ${chronology.events.length} entries`}</button>}
-              </div>
-            </div>
-            {selectedTimelineEvent && <div className="mt-2 border border-[#d9d7ce] bg-[#f8f7f2] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div className="eyebrow text-[#783d37]">Selected chronology entry / {selectedTimelineEvent.sourceId}</div><span className="text-[10px] text-[#68665e]">{selectedTimelineEvent.sourceTitle} · {selectedTimelineEvent.location}</span></div>
-              <p className="mt-2 text-xs leading-5 text-[#55574f]">“{selectedTimelineEvent.excerpt}”</p>
-              <p className="mt-2 text-[10px] text-[#68665e]">Event date noted in passage: {selectedTimelineEvent.eventDate}. Source file date: {selectedTimelineEvent.sourceDate}. This entry is shown as written in its source, not as an independently verified event.</p>
+              <div className="border-l-2 border-[#b47b36] bg-[#f8f7f2] p-4"><div className="eyebrow text-[#8b642f]">Original recorded passage</div><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#41433d]">“{selectedTimelineEvent.excerpt}”</p><p className="mt-4 border-t border-[#e3e1d8] pt-3 text-[10px] leading-5 text-[#68665e]">This entry is shown as written in its source. It is not an independently verified event or a finding about causation.</p></div>
             </div>}
-            {chronology.approximate.length > 0 && <div className="mt-3 border border-[#d9d7ce] bg-[#eeece4] p-4">
-              <div className="eyebrow text-[#8b642f]">Approximate / no clock time stated</div>
-              <p className="mt-1 text-[10px] leading-5 text-[#62645d]">These passages contain relative time language but no precise clock time. They are kept separate rather than assigned an invented position.</p>
-              <div className="mt-3 grid gap-2 md:grid-cols-2">{chronology.approximate.map((mention) => <button key={mention.id} onClick={() => setSelectedGraphDoc(mention.sourceId)} className="border-l-2 border-[#b47b36] bg-[#f8f7f2] p-3 text-left hover:bg-white"><div className="text-[10px] font-bold text-[#783d37]">{mention.sourceId} · {mention.location}</div><p className="mt-1 text-xs leading-5 text-[#55574f]">{mention.excerpt}</p><div className="mt-1 text-[10px] text-[#68665e]">{mention.sourceTitle}</div></button>)}</div>
+            {chronology.approximate.length > 0 && <div className="mt-6 border border-[#d9d7ce] bg-[#eeece4] p-5">
+              <div className="flex flex-wrap items-end justify-between gap-3"><div><div className="eyebrow text-[#8b642f]">Separate register</div><h3 className="serif mt-1 text-2xl">Approximate time references</h3></div><span className="text-[10px] text-[#68665e]">{chronology.approximate.length} mention{chronology.approximate.length === 1 ? "" : "s"}</span></div>
+              <p className="mt-2 max-w-2xl text-xs leading-5 text-[#62645d]">These passages contain relative time language but no precise clock time. They remain separate rather than being assigned an invented position in the sequence.</p>
+              <div className="mt-4 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">{chronology.approximate.map((mention) => <button key={mention.id} onClick={() => setSelectedGraphDoc(mention.sourceId)} className="min-w-0 border border-[#e1d7c6] border-l-2 border-l-[#b47b36] bg-[#f8f7f2] p-4 text-left transition hover:bg-white"><div className="text-[10px] font-bold text-[#783d37]">{mention.sourceId} · {mention.location}</div><p className="mt-2 text-xs leading-5 text-[#55574f]">{mention.excerpt}</p><div className="mt-3 border-t border-[#e3e1d8] pt-2 text-[10px] text-[#68665e]">{mention.sourceTitle}</div></button>)}</div>
             </div>}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] leading-5 text-[#68665e]"><span>{chronology.events.length} timed entries · {chronology.approximate.length} approximate mentions · {documents.length} indexed sources</span><span>Chronology follows source dates and recorded times, not inferred event causation.</span></div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#d7d4c9] pt-4 text-[10px] leading-5 text-[#68665e]"><span>{chronology.events.length} timed entries · {chronology.approximate.length} approximate mentions · {documents.length} indexed sources</span><span>Chronology follows source dates and recorded times, not inferred event causation.</span></div>
           </section>
 
           {(reviewSignals.length > 0 || evidenceReview.analysisTruncated) && <section data-section="review" hidden={activeSection !== "review"} className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
