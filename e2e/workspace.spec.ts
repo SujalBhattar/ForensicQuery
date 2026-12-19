@@ -1,25 +1,28 @@
-import { expect, request as playwrightRequest, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+const baseURL = "http://127.0.0.1:3000";
 
 test("protects the workspace and API routes from unauthenticated requests", async () => {
-  const anonymous = await playwrightRequest.newContext({ baseURL: "http://127.0.0.1:3000" });
-  try {
-    const pageResponse = await anonymous.get("/");
-    expect(pageResponse.status()).toBe(401);
-    expect(pageResponse.headers()["www-authenticate"]).toContain("Basic");
+  // Use Node's native fetch so this security check cannot inherit Playwright's
+  // configured httpCredentials from the authenticated browser fixture.
+  const pageResponse = await fetch(baseURL + "/");
+  expect(pageResponse.status).toBe(401);
+  expect(pageResponse.headers.get("www-authenticate")).toContain("Basic");
 
-    const apiResponse = await anonymous.post("/api/answer", {
-      headers: { "content-type": "application/json" },
-      data: { question: "test", documents: [] }
-    });
-    expect(apiResponse.status()).toBe(401);
+  const apiResponse = await fetch(baseURL + "/api/answer", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "test", documents: [] })
+  });
+  expect(apiResponse.status).toBe(401);
 
-    const extractResponse = await anonymous.post("/api/extract", {
-      multipart: { note: "unauthenticated upload attempt" }
-    });
-    expect(extractResponse.status()).toBe(401);
-  } finally {
-    await anonymous.dispose();
-  }
+  const form = new FormData();
+  form.set("note", "unauthenticated upload attempt");
+  const extractResponse = await fetch(baseURL + "/api/extract", {
+    method: "POST",
+    body: form
+  });
+  expect(extractResponse.status).toBe(401);
 });
 
 test("loads the fictional workspace and applies security headers", async ({ page }) => {
