@@ -819,6 +819,7 @@ export default function Home() {
               </details>
 <div className="flex items-start gap-3 bg-[#20221f] p-5 text-[#f2f0e9]"><BookOpen size={17} className="mt-0.5 shrink-0 text-[#d4b88d]"/><div><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 text-lg leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p></div></div>
             </aside>
+            </div>
           </div>
           <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#d9d7ce] py-5 text-[10px] text-[#68665e] md:flex-row"><span>FORENSICQUERY / EVIDENCE, NOT ASSUMPTIONS</span><span>{isDemoWorkspace ? "DEMONSTRATION ENVIRONMENT · FICTIONAL CASE DATA" : "LOCAL WORKSPACE · USER-SUPPLIED SOURCE MATERIAL"}</span></footer>
         </section>
