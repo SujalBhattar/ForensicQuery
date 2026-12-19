@@ -22,7 +22,7 @@ This document records trust boundaries and controls verified or still requiring 
 
 1. **Browser to upload endpoint:** A user-selected file is submitted for text extraction. Treat the file name, MIME type, metadata, and file contents as untrusted.
 2. **Browser-held evidence to answer endpoint:** The current application keeps uploaded evidence in browser memory and sends it to the answer endpoint when the user submits a question. Treat both the question and all document text as untrusted input.
-3. **Server to optional Gemini API:** When `GEMINI_API_KEY` is configured, retrieved evidence excerpts are sent to Google's Gemini API for synthesis. The API key remains server-side and is sent in the `x-goog-api-key` request header rather than the URL. Do not enable this path for confidential or personally identifying material.
+3. **Server to optional Gemini API:** Retrieved evidence excerpts are sent to Google's Gemini API only when the user explicitly enables the external-synthesis option and `GEMINI_API_KEY` is configured. The default is evidence-only processing. The API key remains server-side and is sent in the `x-goog-api-key` request header rather than the URL. Do not enable this path for confidential or personally identifying material.
 4. **Answer to user:** Retrieved excerpts and generated answer text are displayed as separate evidence and interpretation layers. A citation reference establishes where a passage came from; it does not by itself prove that every sentence in generated prose is entailed by that passage.
 
 ## Controls implemented in the API
@@ -31,6 +31,7 @@ This document records trust boundaries and controls verified or still requiring 
 - The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, a `%PDF-` signature within the first 1,024 bytes, page count, and extracted-text limits.
 - PDF extraction is capped at 250 pages and 1.5 million extracted characters, with a 500,000-character per-page ceiling.
 - Gemini model names are restricted to a conservative identifier character set before being placed in the request URL; the API key is transmitted separately in the `x-goog-api-key` header.
+- External Gemini synthesis requires an explicit browser-side opt-in that is passed to and enforced by the answer endpoint. Without opt-in, the endpoint uses evidence-only extractive responses even when a server API key is configured.
 - Gemini claims are accepted only when they reference evidence IDs supplied to that model call. Each accepted claim is returned with the exact source ID, location, and excerpt used for human inspection. This validates reference membership, not semantic entailment.
 
 ## Threats and remaining controls
@@ -43,14 +44,14 @@ This document records trust boundaries and controls verified or still requiring 
 | Misleading or incorrect page locations | Users may inspect the wrong source context. | Page metadata is validated and exact excerpt locations are carried with accepted claims. Verify multi-page behavior in the browser. |
 | False contradiction or chronology signals | Keyword heuristics can overstate disagreement or event order. | Signals remain review prompts. Negation, uncertainty, and event identity still require regression coverage. |
 | API key exposure | A leaked key can be used outside the application. | Key is read from server-side environment configuration and is not returned by the route. Verify deployment secrets and client bundles. |
-| Sensitive-data disclosure | Evidence may contain private or confidential information. | Use fictional data for demos. Explain the optional external Gemini data flow. Do not upload real investigative, confidential, or personally identifying records. |
+| Sensitive-data disclosure | Evidence may contain private or confidential information. | External synthesis is off by default and requires an explicit opt-in. The UI explains that retrieved excerpts and the question are sent to Google Gemini. Do not upload real investigative, confidential, or personally identifying records. |
 | Denial of service | Large collections or repeated requests can exhaust resources or external API quota. | Request, document, page and text limits are implemented. Per-user rate limiting still requires a deployment-aware store or edge control. |
 | Cross-site framing and browser leakage | The interface could be embedded or expose referrer information. | Verify configured frame, content-type, referrer, and permissions headers in the deployed environment. |
 
 ## Product boundaries
 
 - The default answer path is extractive and does not require an external AI API.
-- Gemini synthesis is optional and is enabled only when the server has `GEMINI_API_KEY`.
+- Gemini synthesis is optional, disabled by default, and requires both explicit user opt-in and a server-side `GEMINI_API_KEY`.
 - Gemini-generated prose is an interpretation, not a verified finding. Citation-reference validation is not semantic entailment verification.
 - Uploaded evidence is session-only browser memory, not database persistence.
 - PDF extraction handles selectable text; scanned-image OCR is not implemented.
