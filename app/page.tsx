@@ -435,15 +435,15 @@ export default function Home() {
             <div className="flex h-9 w-9 items-center justify-center bg-[#783d37] text-[#f7f5ef]"><Fingerprint size={20}/></div>
             <div><div className="text-[13px] font-black tracking-[.19em]">FORENSICQUERY</div><div className="eyebrow mt-1 text-[#62645d]">Evidence intelligence</div></div>
           </div>
-          <nav aria-label="Main workspace" className="hidden items-center gap-1 lg:flex">{([{id:"overview",label:"Overview"},{id:"evidence",label:"Evidence"},{id:"analysis",label:"Analysis"},{id:"timeline",label:"Timeline"},{id:"review",label:"Review"}] as const).map((item) => <button key={item.id} type="button" onClick={() => { setActiveSection(item.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={activeSection === item.id ? "page" : undefined} aria-label={`Show ${item.label} section`} className={`rounded-md px-3 py-2 text-xs font-semibold transition ${activeSection === item.id ? "bg-[#eee8dd] text-[#783d37]" : "text-[#62645d] hover:bg-[#f0eee7] hover:text-[#242722]"}`}>{item.label}</button>)}</nav>
+          <nav aria-label="Main workspace" className="hidden items-center gap-1 lg:flex">{([{id:"overview",label:"Overview"},{id:"evidence",label:"Evidence"},{id:"analysis",label:"Analysis"},{id:"timeline",label:"Timeline"},{id:"review",label:"Review"}] as const).map((item) => <button key={item.id} type="button" onClick={() => { setActiveSection(item.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={activeSection === item.id ? "page" : undefined} aria-pressed={activeSection === item.id} aria-label={`Show ${item.label} section`} className={`rounded-md px-3 py-2 text-xs font-semibold transition ${activeSection === item.id ? "bg-[#eee8dd] text-[#783d37]" : "text-[#62645d] hover:bg-[#f0eee7] hover:text-[#242722]"}`}>{item.label}</button>)}</nav>
           <div className="hidden items-center gap-6 text-xs text-[#62645d] md:flex"><span className="flex items-center gap-2"><span className={`h-1.5 w-1.5 rounded-full ${storageStatus === "saved" ? "bg-[#65785a]" : storageStatus === "error" ? "bg-[#b47b36]" : "bg-[#b8a77e]"}`}/>{storageStatus === "saved" ? "SAVED LOCALLY" : storageStatus === "error" ? "LOCAL SAVE ISSUE" : "SAVING WORKSPACE"}</span><span>{isDemoWorkspace ? "FICTIONAL CASE / FQ-001" : "USER-SUPPLIED EVIDENCE / LOCAL WORKSPACE"}</span></div>
           <button type="button" onClick={() => document.getElementById("evidence-protocol-details")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="flex items-center gap-2 border border-[#d9d7ce] px-3 py-2 text-xs font-semibold hover:bg-white"><ShieldCheck size={14}/> Evidence protocol</button>
         </div>
       </header>
-          <nav aria-label="Main workspace" className="flex gap-1 overflow-x-auto border-t border-[#e4e1d8] px-3 py-2 lg:hidden">{([{id:"overview",label:"Overview"},{id:"evidence",label:"Evidence"},{id:"analysis",label:"Analysis"},{id:"timeline",label:"Timeline"},{id:"review",label:"Review"}] as const).map((item) => <button key={item.id} type="button" onClick={() => { setActiveSection(item.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={activeSection === item.id ? "page" : undefined} aria-label={`Show ${item.label} section`} className={`shrink-0 rounded-md px-3 py-2 text-xs font-semibold ${activeSection === item.id ? "bg-[#eee8dd] text-[#783d37]" : "text-[#62645d]"}`}>{item.label}</button>)}</nav>
+          <nav aria-label="Main workspace" className="flex gap-1 overflow-x-auto border-t border-[#e4e1d8] px-3 py-2 lg:hidden">{([{id:"overview",label:"Overview"},{id:"evidence",label:"Evidence"},{id:"analysis",label:"Analysis"},{id:"timeline",label:"Timeline"},{id:"review",label:"Review"}] as const).map((item) => <button key={item.id} type="button" onClick={() => { setActiveSection(item.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={activeSection === item.id ? "page" : undefined} aria-pressed={activeSection === item.id} aria-label={`Show ${item.label} section`} className={`shrink-0 rounded-md px-3 py-2 text-xs font-semibold ${activeSection === item.id ? "bg-[#eee8dd] text-[#783d37]" : "text-[#62645d]"}`}>{item.label}</button>)}</nav>
 
       <div data-workspace-shell className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[270px_minmax(0,1fr)]">
-        <aside data-section="evidence" className="min-w-0 border-b border-[#d9d7ce] bg-[#eae8e0] p-4 sm:p-5 lg:min-h-[calc(100vh-69px)] lg:border-b-0 lg:border-r lg:p-5 2xl:p-6">
+        <aside data-section="evidence" hidden={activeSection !== "evidence"} className="min-w-0 border-b border-[#d9d7ce] bg-[#eae8e0] p-4 sm:p-5 lg:min-h-[calc(100vh-69px)] lg:border-b-0 lg:border-r lg:p-5 2xl:p-6">
           <div className="eyebrow text-[#68665e]">Workspace</div>
           <div className="mt-4 flex items-center gap-3 border-b border-[#d2d0c7] pb-5">
             <div className="flex h-10 w-10 items-center justify-center bg-[#d8d5ca] text-[#783d37]"><FolderOpen size={18}/></div>
@@ -493,7 +493,7 @@ export default function Home() {
         </aside>
 
         <section className="min-w-0 w-full px-4 py-7 sm:px-6 sm:py-8 lg:px-7 lg:py-9 2xl:px-10 2xl:py-10">
-          <div data-section="overview" className="paper-grid relative overflow-hidden border-b border-[#d9d7ce] pb-8">
+          <div data-section="overview" hidden={activeSection !== "overview"} className="paper-grid relative overflow-hidden border-b border-[#d9d7ce] pb-8">
             <div className="relative z-10 max-w-3xl">
               <div className="eyebrow flex items-center gap-2 text-[#783d37]"><span className="h-px w-7 bg-[#783d37]"/> Investigation workspace / 01</div>
               <h1 className="serif mt-5 text-5xl leading-[.98] tracking-[-.045em] md:text-7xl">The truth is<br/><span className="italic text-[#783d37]">in the evidence.</span></h1>
@@ -501,11 +501,11 @@ export default function Home() {
             </div>
             <div className="absolute right-2 top-4 hidden h-36 w-36 items-center justify-center rounded-full border border-[#d9d7ce] md:flex"><div className="absolute h-28 w-28 rounded-full border border-dashed border-[#c5c1b5]"/><Fingerprint size={48} strokeWidth={0.8} className="text-[#b8b3a6]"/><span className="absolute bottom-0 bg-[#f2f0e9] px-2 eyebrow text-[#68665e]">FQ / 001</span></div>
           </div>
-          <div data-section="overview" className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div data-section="overview" hidden={activeSection !== "overview"} className="mt-6 grid gap-3 sm:grid-cols-3">
             {[{label:"Evidence sources",value:documents.length,detail:"Indexed in this workspace"},{label:"Timeline entries",value:chronology.events.length,detail:"Explicit recorded times"},{label:"Review signals",value:reviewSignals.length,detail:"Automated prompts to inspect"}].map((item) => <div key={item.label} className="border border-[#dedbd1] bg-[#fbfaf6] p-4"><div className="text-2xl font-semibold tabular-nums">{item.value}</div><div className="mt-1 text-xs font-semibold">{item.label}</div><div className="mt-1 text-[10px] text-[#6d7068]">{item.detail}</div></div>)}
           </div>
 
-          <section data-section="timeline" className="mt-7 border-t border-[#d9d7ce] pt-7">
+          <section data-section="timeline" hidden={activeSection !== "timeline"} className="mt-7 border-t border-[#d9d7ce] pt-7">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="eyebrow text-[#783d37]">{isDemoWorkspace ? "Northbridge / 14 October 2026" : "User-supplied evidence / recorded dates"}</div>
@@ -543,7 +543,7 @@ export default function Home() {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] leading-5 text-[#68665e]"><span>{chronology.events.length} timed entries · {chronology.approximate.length} approximate mentions · {documents.length} indexed sources</span><span>Chronology follows source dates and recorded times, not inferred event causation.</span></div>
           </section>
 
-          {(reviewSignals.length > 0 || evidenceReview.analysisTruncated) && <section data-section="review" className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
+          {(reviewSignals.length > 0 || evidenceReview.analysisTruncated) && <section data-section="review" hidden={activeSection !== "review"} className="mt-5 border border-[#d9c9aa] bg-[#f6f0e5] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-[#8b642f]"><AlertTriangle size={16}/><span className="eyebrow">Evidence review / needs attention</span></div>
               <span className="text-[10px] uppercase tracking-[.12em] text-[#8b642f]">{reviewSignals.length} review signal{reviewSignals.length === 1 ? "" : "s"}</span>
@@ -566,7 +566,7 @@ export default function Home() {
               </article>)}
             </div>
           </section>}
-          <section data-section="review" className="mt-8 border border-[#d9d7ce] bg-[#eeece4] p-5 md:p-6">
+          <section data-section="review" hidden={activeSection !== "review"} className="mt-8 border border-[#d9d7ce] bg-[#eeece4] p-5 md:p-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="eyebrow text-[#783d37]">Source connections / relationship map</div>
@@ -636,7 +636,7 @@ export default function Home() {
               </div>;
             })()}
           </section>
-          <div data-section="analysis" className="mt-8 grid min-w-0 gap-6 2xl:gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)] 2xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
+          <div data-section="analysis" hidden={activeSection !== "analysis"} className="mt-8 grid min-w-0 gap-6 2xl:gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)] 2xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
             <div>
               <div className="flex items-center justify-between"><div className="eyebrow text-[#68665e]">Interrogate the record</div><div className="text-[10px] text-[#68665e]">NATURAL LANGUAGE SEARCH</div></div>
               <div className="fq-search-panel mt-3 border border-[#c9c6ba] bg-[#f8f7f2] p-2 shadow-[0_8px_30px_rgba(32,34,31,.04)] focus-within:border-[#783d37]">
