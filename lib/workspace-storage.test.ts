@@ -95,21 +95,21 @@ describe("local workspace storage", () => {
     }])).rejects.toThrow("invalid or exceeds current limits");
   });
 
-  it("persists page numbers that need OCR", async () => {
-    const withOcrWarning = [{ ...demoDocuments[0], ocrNeededPages: [2] }];
+  it("persists page numbers that have no selectable text", async () => {
+    const withOcrWarning = [{ ...demoDocuments[0], pagesWithoutText: [2] }];
     await saveWorkspace(withOcrWarning);
     await expect(loadWorkspace()).resolves.toEqual(withOcrWarning);
   });
 
-  it("rejects invalid OCR-needed page metadata", async () => {
+  it("rejects invalid page-without-text metadata", async () => {
     await expect(saveWorkspace([{
       ...demoDocuments[0],
-      ocrNeededPages: [0, 3]
+      pagesWithoutText: [0, 3]
     }])).rejects.toThrow("invalid or exceeds current limits");
 
     await expect(saveWorkspace([{
       ...demoDocuments[0],
-      ocrNeededPages: [2, 2]
+      pagesWithoutText: [2, 2]
     }])).rejects.toThrow("invalid or exceeds current limits");
   });
 
