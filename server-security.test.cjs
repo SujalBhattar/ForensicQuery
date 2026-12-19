@@ -11,10 +11,7 @@ describe("production server rate-limit primitives", () => {
     const limiter = createFixedWindowLimiter({ limit: 2, windowMs: API_WINDOW_MS });
     expect(limiter.consume("client-a", 1_000).allowed).toBe(true);
     expect(limiter.consume("client-a", 1_001).allowed).toBe(true);
-    expect(limiter.consume("client-a", 1_002)).toEqual({
-      allowed: false,
-      retryAfterSeconds: 60
-    });
+    expect(limiter.consume("client-a", 1_002)).toEqual({ allowed: false, retryAfterSeconds: 60 });
   });
 
   it("resets a fixed window after its duration", () => {
@@ -39,14 +36,24 @@ describe("production server rate-limit primitives", () => {
     expect(limiter.size()).toBe(2);
   });
 
-  it("uses the production authentication failure threshold and window", () => {
+  it("counts failed authentication attempts, not successful requests", () => {
     const limiter = createAuthFailureLimiter();
     for (let attempt = 0; attempt < 10; attempt += 1) {
       expect(limiter.consume("client-a", 10_000 + attempt).allowed).toBe(true);
     }
-    const blocked = limiter.consume("client-a", 10_020);
+    const blocked = limiter.check("client-a", 10_020);
     expect(blocked.allowed).toBe(false);
     expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
-    expect(limiter.consume("client-a", 10_000 + AUTH_WINDOW_MS).allowed).toBe(true);
+    expect(limiter.check("client-a", 10_000 + AUTH_WINDOW_MS).allowed).toBe(true);
+  });
+
+  it("clears failed attempts after a successful authentication", () => {
+    const limiter = createAuthFailureLimiter();
+    for (let attempt = 0; attempt < 9; attempt += 1) limiter.consume("client-a", 20_000 + attempt);
+    limiter.reset("client-a");
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      expect(limiter.consume("client-a", 21_000 + attempt).allowed).toBe(true);
+    }
+    expect(limiter.check("client-a", 21_020).allowed).toBe(false);
   });
 });
