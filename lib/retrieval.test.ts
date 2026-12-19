@@ -90,7 +90,7 @@ describe("ForensicQuery evidence retrieval", () => {
 
 describe("cross-document evidence review", () => {
   it("flags differing alert times as a review prompt, not a confirmed contradiction", () => {
-    const signals = detectEvidenceReviewSignals(demoDocuments);
+    const signals = detectEvidenceReviewSignals(demoDocuments).signals;
     const timeSignal = signals.find((signal) => signal.kind === "time-variance");
     expect(timeSignal).toBeDefined();
     expect(timeSignal?.confidence).toBe("review");
@@ -104,7 +104,7 @@ describe("cross-document evidence review", () => {
       { id: "A", title: "Log A", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was listed as pending." },
       { id: "B", title: "Log B", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was completed and signed off." }
     ];
-    const signals = detectEvidenceReviewSignals(docs);
+    const signals = detectEvidenceReviewSignals(docs).signals;
     expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(true);
   });
 
@@ -118,11 +118,11 @@ describe("cross-document evidence review", () => {
       source: "upload" as const,
       text: `Routine inventory count ${index} recorded in storage room.`
     }));
-    expect(detectEvidenceReviewSignals(docs)).toHaveLength(0);
+    expect(detectEvidenceReviewSignals(docs).signals).toHaveLength(0);
   });
 
   it("does not create review signals from a single source", () => {
-    const signals = detectEvidenceReviewSignals([demoDocuments[0]]);
+    const signals = detectEvidenceReviewSignals([demoDocuments[0]]).signals;
     expect(signals).toHaveLength(0);
   });
 
@@ -145,7 +145,7 @@ describe("cross-document evidence review", () => {
         ]
       }
     ];
-    const signals = detectEvidenceReviewSignals(docs).filter((signal) => signal.kind === "status-conflict");
+    const signals = detectEvidenceReviewSignals(docs).signals.filter((signal) => signal.kind === "status-conflict");
     expect(signals).toHaveLength(2);
     expect(new Set(signals.map((signal) => signal.id)).size).toBe(signals.length);
     expect(signals.every((signal) => new Set(signal.sources.map((source) => /east/.test(source.excerpt))).size === 1)).toBe(true);
@@ -157,7 +157,7 @@ describe("cross-document evidence review", () => {
       { id: "A", title: "Log A", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was listed as pending." },
       { id: "B", title: "Log B", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was not yet completed." }
     ];
-    const signals = detectEvidenceReviewSignals(docs);
+    const signals = detectEvidenceReviewSignals(docs).signals;
     expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(false);
   });
 
@@ -166,7 +166,7 @@ describe("cross-document evidence review", () => {
       { id: "A", title: "Log A", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was pending." },
       { id: "B", title: "Log B", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection has no completion signature." }
     ];
-    const signals = detectEvidenceReviewSignals(docs);
+    const signals = detectEvidenceReviewSignals(docs).signals;
     expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(false);
   });
 });
