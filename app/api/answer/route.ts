@@ -132,7 +132,7 @@ async function synthesize(question: string, hits: EvidenceHit[], allowExternalSy
             role: "user",
             parts: [{ text: JSON.stringify({ question, evidence }) }]
           }],
-          generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
+          generationConfig: { temperature: 0.1, responseMimeType: "application/json", maxOutputTokens: 2048 }
         }),
         signal: AbortSignal.timeout(18000)
       }
