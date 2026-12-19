@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { demoDocuments } from "./demo-data";
+import type { EvidenceDocument } from "./types";
 import { loadWorkspace, saveWorkspace } from "./workspace-storage";
 
 function deleteDatabase(): Promise<void> {
@@ -59,7 +60,7 @@ describe("local workspace storage", () => {
   });
 
   it("rejects sparse document arrays rather than skipping missing entries", async () => {
-    const sparse = new Array(1) as unknown[];
+    const sparse = new Array(1) as EvidenceDocument[];
     await expect(saveWorkspace(sparse)).rejects.toThrow("invalid or exceeds current limits");
   });
 
