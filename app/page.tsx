@@ -721,7 +721,27 @@ export default function Home() {
               </div>;
             })()}
           </section>
-          <div data-section="analysis" hidden={activeSection !== "analysis"} className="mt-8 grid min-w-0 gap-6 2xl:gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)] 2xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
+          <div data-section="analysis" hidden={activeSection !== "analysis"} className="mt-8 min-w-0">
+            <div className="mb-6 border-b border-[#d9d7ce] pb-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="eyebrow text-[#783d37]">Investigation workspace / 03</div>
+                  <h2 className="serif mt-2 text-4xl tracking-tight sm:text-5xl">Analysis desk</h2>
+                  <p className="mt-3 max-w-2xl text-sm leading-6 text-[#62645d]">Ask a question across the indexed record, inspect the passages returned, and trace each statement back to its source.</p>
+                </div>
+                <div className="border-l-2 border-[#b47b36] pl-3">
+                  <div className="eyebrow text-[#8b642f]">Method</div>
+                  <div className="mt-1 text-xs font-semibold">Evidence-led retrieval</div>
+                  <div className="mt-1 text-[10px] text-[#68665e]">Human review remains essential</div>
+                </div>
+              </div>
+              <div className="mt-6 grid gap-px border border-[#d9d7ce] bg-[#d9d7ce] sm:grid-cols-3">
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Indexed sources</div><div className="serif mt-1 text-2xl tabular-nums">{documents.length}</div><div className="mt-1 text-[10px] text-[#68665e]">Available to search</div></div>
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Retrieved passages</div><div className="serif mt-1 text-2xl tabular-nums">{result.hits.length}</div><div className="mt-1 text-[10px] text-[#68665e]">For the current question</div></div>
+                <div className="bg-[#f8f7f2] px-4 py-3"><div className="eyebrow text-[#68665e]">Answer mode</div><div className="mt-2 text-sm font-semibold">{provider === "gemini-review-required" ? "Assisted synthesis" : provider === "extractive-fallback" ? "Evidence fallback" : "Evidence retrieval"}</div><div className="mt-1 text-[10px] text-[#68665e]">No finding is made automatically</div></div>
+              </div>
+            </div>
+            <div className="grid min-w-0 gap-6 2xl:gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)] 2xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
             <div>
               <div className="flex items-center justify-between"><div className="eyebrow text-[#68665e]">Interrogate the record</div><div className="text-[10px] text-[#68665e]">NATURAL LANGUAGE SEARCH</div></div>
               <div className="fq-search-panel mt-3 border border-[#c9c6ba] bg-[#f8f7f2] p-2 shadow-[0_8px_30px_rgba(32,34,31,.04)] focus-within:border-[#783d37]">
