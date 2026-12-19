@@ -22,14 +22,14 @@ function words(text: string): Set<string> {
 function passages(documents: EvidenceDocument[]): Passage[] {
   return documents.flatMap((doc) => {
     const pages = doc.pageTexts?.length ? doc.pageTexts : [doc.text];
-    return pages.flatMap((page, index) => page.split(/(?<=[.!?])\s+/).map((excerpt) => excerpt.trim()).filter(Boolean).map((excerpt) => ({
+    return pages.map((page, index) => page.trim()).filter(Boolean).map((excerpt) => ({
       id: doc.id,
       title: doc.title,
       location: doc.pageTexts?.length ? `p. ${index + 1}` : "text",
       excerpt,
       text: excerpt.toLowerCase(),
       tokens: words(excerpt)
-    })));
+    }));
   });
 }
 
