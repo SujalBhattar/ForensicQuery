@@ -146,8 +146,9 @@ describe("cross-document evidence review", () => {
       }
     ];
     const signals = detectEvidenceReviewSignals(docs).filter((signal) => signal.kind === "status-conflict");
-    expect(signals.length).toBeGreaterThan(1);
+    expect(signals).toHaveLength(2);
     expect(new Set(signals.map((signal) => signal.id)).size).toBe(signals.length);
+    expect(signals.every((signal) => signal.sources.some((source) => source.excerpt.includes("east")) === signal.sources.every((source) => source.excerpt.includes("east")))).toBe(true);
     expect(signals.some((signal) => signal.sources.some((source) => source.location === "p. 2"))).toBe(true);
   });
 
