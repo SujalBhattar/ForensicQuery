@@ -258,6 +258,10 @@ export default function Home() {
 
   async function discardSavedWorkspace() {
     if (!window.confirm("Discard the saved local workspace and start with the fictional demo? Export a backup first if you need to preserve it.")) return;
+    answerRequestIdRef.current += 1;
+    answerAbortRef.current?.abort();
+    answerAbortRef.current = null;
+    setLoading(false);
     try {
       await clearWorkspace();
       setDocuments(demoDocuments);
@@ -279,6 +283,10 @@ export default function Home() {
 
   function resetToDemoWorkspace() {
     if (!window.confirm("This replaces the current local workspace with the fictional Northbridge demo. Export a backup first if you want to keep your current evidence. Continue?")) return;
+    answerRequestIdRef.current += 1;
+    answerAbortRef.current?.abort();
+    answerAbortRef.current = null;
+    setLoading(false);
     setDocuments(demoDocuments);
     setQuestion(suggested[0]);
     setResult(searchEvidence(suggested[0], demoDocuments));
@@ -316,6 +324,10 @@ export default function Home() {
     if (!window.confirm("Importing this backup replaces the current workspace. Continue?")) return;
     try {
       const restored = parseWorkspaceBackup(await file.text());
+      answerRequestIdRef.current += 1;
+      answerAbortRef.current?.abort();
+      answerAbortRef.current = null;
+      setLoading(false);
       setDocuments(restored);
       setSelectedGraphDoc(restored[0]?.id ?? "");
       setSelectedChronologyEvent(null);
