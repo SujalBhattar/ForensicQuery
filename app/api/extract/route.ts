@@ -112,6 +112,9 @@ export async function POST(request: Request) {
     if (error instanceof RequestBodyTooLargeError || extractionLimitExceeded) {
       return NextResponse.json({ error: "The upload exceeds the current size or extraction limits." }, { status: 413 });
     }
+    console.error("[pdf-extract] Unexpected extraction failure", error instanceof Error
+      ? { name: error.name, message: error.message, stack: error.stack }
+      : { error: String(error) });
     return NextResponse.json({ error: "The PDF could not be read. It may be damaged, password-protected, or malformed." }, { status: 422 });
   } finally {
     activeExtractions = Math.max(0, activeExtractions - 1);
