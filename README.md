@@ -39,7 +39,7 @@ ForensicQuery is an evidence intelligence workspace for searching fictional case
 
 ## Local development
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 22.13 or newer and npm.
 
 ```bash
 npm install
