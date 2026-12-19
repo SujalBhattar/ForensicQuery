@@ -9,6 +9,8 @@ export type EvidenceReviewSignal = {
   confidence: "review";
 };
 
+export type EvidenceReviewResult = { signals: EvidenceReviewSignal[]; omittedCount: number };
+
 type Passage = EvidenceReviewSignal["sources"][number] & { text: string; tokens: Set<string> };
 
 const STOP = new Set(["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","reported","show","tell","please","according","record","records","document","documents","evidence","case","file","files","on","in","do","is","it","at","to","of","by","as","or","be","not","no","a","an","their","they","there","had","has"]);
@@ -45,7 +47,7 @@ function sourcePair(a: Passage, b: Passage) {
   ];
 }
 
-export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): EvidenceReviewSignal[] {
+export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): EvidenceReviewResult {
   const items = passages(documents);
   const signals: EvidenceReviewSignal[] = [];
 
@@ -126,5 +128,6 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
     }
   }
 
-  return signals.filter((signal, index, all) => all.findIndex((item) => item.id === signal.id) === index).slice(0, 12);
+  const uniqueSignals = signals.filter((signal, index, all) => all.findIndex((item) => item.id === signal.id) === index);
+  return { signals: uniqueSignals.slice(0, 12), omittedCount: Math.max(0, uniqueSignals.length - 12) };
 }
