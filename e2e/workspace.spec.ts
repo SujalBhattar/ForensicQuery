@@ -80,3 +80,32 @@ test("abstains when the fictional record does not support a question", async ({ 
   await expect(page.getByText("Insufficient evidence")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("The record doesn't support a reliable answer yet.")).toBeVisible();
 });
+
+test("navigates between all five investigation workspaces", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /The truth is in the evidence/i })).toBeVisible();
+
+  const sections = [
+    { label: "Evidence", heading: "Evidence library" },
+    { label: "Analysis", heading: "Analysis desk" },
+    { label: "Timeline", heading: "Evidence timeline" },
+    { label: "Review", heading: "Evidence review" },
+    { label: "Overview", heading: /The truth is in the evidence/i }
+  ] as const;
+
+  for (const section of sections) {
+    await page.getByRole("button", { name: `Show ${section.label} section` }).click();
+    await expect(page.getByRole("heading", { name: section.heading }).first()).toBeVisible();
+    await expect(page.locator(`main[data-active-section="${section.label.toLowerCase()}"]`)).toBeVisible();
+  }
+});
+
+test("review workspace exposes signals, source register and original context", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Show Review section" }).click();
+
+  await expect(page.getByRole("heading", { name: "Evidence review" })).toBeVisible();
+  await expect(page.getByText("Automated prompts", { exact: false })).toBeVisible();
+  await expect(page.getByText("Explore the evidence register.")).toBeVisible();
+  await expect(page.getByText("Original extracted context")).toBeVisible();
+});
