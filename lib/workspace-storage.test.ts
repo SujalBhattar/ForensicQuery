@@ -96,9 +96,9 @@ describe("local workspace storage", () => {
   });
 
   it("persists page numbers that have no selectable text", async () => {
-    const withOcrWarning = [{ ...demoDocuments[0], pagesWithoutText: [2] }];
-    await saveWorkspace(withOcrWarning);
-    await expect(loadWorkspace()).resolves.toEqual(withOcrWarning);
+    const withPageWarning = [{ ...demoDocuments[0], pagesWithoutText: [2] }];
+    await saveWorkspace(withPageWarning);
+    await expect(loadWorkspace()).resolves.toEqual(withPageWarning);
   });
 
   it("rejects invalid page-without-text metadata", async () => {
