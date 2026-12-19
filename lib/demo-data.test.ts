@@ -14,7 +14,7 @@ describe("demo evidence integrity", () => {
   it("keeps each demo document's full text consistent with its page text", () => {
     for (const document of demoDocuments) {
       expect(
-        document.pageTexts?.join("\\n\\n"),
+        document.pageTexts?.join("\n\n"),
         `${document.id} full text should be composed from its page text`
       ).toBe(document.text);
     }
