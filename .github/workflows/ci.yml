@@ -4,6 +4,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [main]
@@ -20,8 +23,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install dependencies
+      - name: Resolve dependencies and generate npm lockfile
         run: npm install
+      - name: Commit generated lockfile when it is not yet tracked
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if [ -f package-lock.json ] && ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: commit resolved npm dependency lockfile"
+            git push origin HEAD:main
+          fi
+      - name: Verify clean lockfile installation
+        run: npm ci
       - name: Dependency audit
         run: |
           npm audit --json > npm-audit.json || true
