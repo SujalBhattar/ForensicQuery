@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
 const pdfMock = vi.hoisted(() => ({
@@ -35,6 +35,8 @@ function uploadRequest(contents = "%PDF-1.7\\nsynthetic fixture") {
   return new Request("http://localhost/api/extract", { method: "POST", body: form });
 }
 
+afterEach(() => vi.useRealTimers());
+
 beforeEach(() => {
   pdfMock.total = 1;
   pdfMock.pageTexts = ["Extracted sample text."];
@@ -43,6 +45,29 @@ beforeEach(() => {
 });
 
 describe("PDF extraction API input validation", () => {
+  it("releases extraction slots after stalled multipart uploads time out", async () => {
+    vi.useFakeTimers();
+    const makeStalledRequest = () => {
+      const stream = new ReadableStream<Uint8Array>({ pull() { /* Stalled client. */ } });
+      return new Request("http://localhost/api/extract", {
+        method: "POST",
+        headers: { "content-type": "multipart/form-data; boundary=fixture" },
+        body: stream,
+        duplex: "half"
+      } as RequestInit & { duplex: "half" });
+    };
+    const pending = [POST(makeStalledRequest()), POST(makeStalledRequest())];
+    const busy = await POST(uploadRequest());
+    expect(busy.status).toBe(503);
+
+    await vi.advanceTimersByTimeAsync(20_001);
+    const timedOut = await Promise.all(pending);
+    expect(timedOut.every((response) => response.status === 408)).toBe(true);
+
+    const recovered = await POST(uploadRequest());
+    expect(recovered.status).toBe(200);
+  });
+
   it("rejects an oversized multipart request from Content-Length before parsing it", async () => {
     const request = new Request("http://localhost/api/extract", {
       method: "POST",
