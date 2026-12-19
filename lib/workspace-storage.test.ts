@@ -39,6 +39,26 @@ describe("local workspace storage", () => {
     expect(await loadWorkspace()).toEqual(nextWorkspace);
   });
 
+
+  it("refuses to overwrite a workspace changed by another tab", async () => {
+    await saveWorkspace(demoDocuments);
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("forensicquery-workspace", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction("workspaces", "readwrite");
+      transaction.objectStore("workspaces").put(2, "active-revision");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    database.close();
+
+    await expect(saveWorkspace(demoDocuments.slice(0, 1))).rejects.toThrow("changed in another tab");
+  });
+
   it("rejects duplicate source IDs before saving", async () => {
     const duplicate = [demoDocuments[0], { ...demoDocuments[1], id: demoDocuments[0].id }];
 
