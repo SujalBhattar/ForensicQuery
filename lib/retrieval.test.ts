@@ -61,4 +61,22 @@ describe("cross-document evidence review", () => {
     const signals = detectEvidenceReviewSignals([demoDocuments[0]]);
     expect(signals).toHaveLength(0);
   });
+
+  it("does not flag pending and explicitly not-completed wording as conflicting", () => {
+    const docs = [
+      { id: "A", title: "Log A", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was listed as pending." },
+      { id: "B", title: "Log B", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was not yet completed." }
+    ];
+    const signals = detectEvidenceReviewSignals(docs);
+    expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(false);
+  });
+
+  it("does not treat a missing completion signature as proof of completion", () => {
+    const docs = [
+      { id: "A", title: "Log A", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection was pending." },
+      { id: "B", title: "Log B", kind: "Log", date: "14 Oct", pages: 1, source: "upload" as const, text: "The east entrance sensor inspection has no completion signature." }
+    ];
+    const signals = detectEvidenceReviewSignals(docs);
+    expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(false);
+  });
 });
