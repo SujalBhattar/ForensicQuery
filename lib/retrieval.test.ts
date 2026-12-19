@@ -108,6 +108,19 @@ describe("cross-document evidence review", () => {
     expect(signals.some((signal) => signal.kind === "status-conflict")).toBe(true);
   });
 
+  it("ignores unrelated records without creating review candidates", () => {
+    const docs = Array.from({ length: 80 }, (_, index) => ({
+      id: `UNRELATED-${index}`,
+      title: `Unrelated note ${index}`,
+      kind: "Note",
+      date: "14 Oct",
+      pages: 1,
+      source: "upload" as const,
+      text: `Routine inventory count ${index} recorded in storage room.`
+    }));
+    expect(detectEvidenceReviewSignals(docs)).toHaveLength(0);
+  });
+
   it("does not create review signals from a single source", () => {
     const signals = detectEvidenceReviewSignals([demoDocuments[0]]);
     expect(signals).toHaveLength(0);
