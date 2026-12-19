@@ -1,3 +1,18 @@
+const { isIP } = require("node:net");
+
+function getClientIp(request, trustProxy, trustedHops = 1) {
+  if (trustProxy && Number.isSafeInteger(trustedHops) && trustedHops > 0) {
+    const forwardedFor = request.headers["x-forwarded-for"];
+    if (typeof forwardedFor === "string" && forwardedFor.trim()) {
+      const parts = forwardedFor.split(",").map((part) => part.trim()).filter(Boolean);
+      const index = parts.length - trustedHops;
+      const candidate = index >= 0 ? parts[index] : "";
+      if (candidate && isIP(candidate)) return candidate;
+    }
+  }
+  return request.socket?.remoteAddress || "unknown";
+}
+
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
 const MAX_AUTH_FAILURES = 10;
 const API_WINDOW_MS = 60 * 1000;
