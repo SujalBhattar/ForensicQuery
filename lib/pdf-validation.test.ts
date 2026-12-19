@@ -3,7 +3,7 @@ import { hasPdfHeader } from "./pdf-validation";
 
 describe("PDF signature validation", () => {
   it("accepts a PDF header at the start of the file", () => {
-    expect(hasPdfHeader(new TextEncoder().encode("%PDF-1.7\\nbody"))).toBe(true);
+    expect(hasPdfHeader(new TextEncoder().encode("%PDF-1.7\nbody"))).toBe(true);
   });
 
   it("accepts a PDF header within the first 1,024 bytes", () => {
