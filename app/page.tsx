@@ -23,6 +23,7 @@ export default function Home() {
   const [provider, setProvider] = useState("extractive");
   const [result, setResult] = useState<QueryResult>(() => searchEvidence(suggested[0], demoDocuments));
   const [showAll, setShowAll] = useState(false);
+  const [selectedGraphDoc, setSelectedGraphDoc] = useState<string>("EV-001");
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadCount = documents.filter((doc) => doc.source === "upload").length;
   const reviewSignals = detectEvidenceReviewSignals(documents);
@@ -206,6 +207,61 @@ export default function Home() {
               </article>)}
             </div>
           </section>}
+          <section className="mt-8 border border-[#d9d7ce] bg-[#eeece4] p-5 md:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="eyebrow text-[#783d37]">Source connections / relationship map</div>
+                <h2 className="serif mt-2 text-3xl tracking-tight">Evidence relationship explorer</h2>
+                <p className="mt-2 max-w-2xl text-xs leading-5 text-[#77786f]">Explore which records are connected by an automated review signal. A connection means the records share a review topic, not that one caused or confirms the other.</p>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] text-[#8b887d]"><span className="h-2 w-2 rounded-full bg-[#b47b36]"/> Potential discrepancy</div>
+            </div>
+            <div className="mt-5 overflow-x-auto">
+              <div className="relative min-w-[680px]">
+                <svg viewBox="0 0 1000 250" className="absolute inset-0 h-[250px] w-full" role="img" aria-label="Connections between evidence documents based on review signals">
+                  {reviewSignals.map((signal) => {
+                    const ids = signal.sources.map((source) => source.id);
+                    const positions: Record<string, number> = {};
+                    documents.forEach((doc, index) => { positions[doc.id] = 125 + index * (750 / Math.max(1, documents.length - 1)); });
+                    const x1 = positions[ids[0]];
+                    const x2 = positions[ids[1]];
+                    if (x1 === undefined || x2 === undefined) return null;
+                    return <g key={signal.id}><path d={`M ${x1} 118 Q ${(x1+x2)/2} 28 ${x2} 118`} fill="none" stroke="#b47b36" strokeWidth="2" strokeDasharray="6 6"/><circle cx={(x1+x2)/2} cy={72} r="4" fill="#b47b36"/></g>;
+                  })}
+                </svg>
+                <div className="relative grid min-h-[250px] items-start gap-3" style={{gridTemplateColumns:`repeat(${Math.max(1,documents.length)}, minmax(140px,1fr))`}}>
+                  {documents.map((doc,index) => <button key={doc.id} onClick={() => setSelectedGraphDoc(doc.id)} className={`relative z-10 mt-[92px] min-w-0 border p-3 text-left transition ${selectedGraphDoc === doc.id ? "border-[#783d37] bg-[#faf8f2] shadow-[0_5px_18px_rgba(32,34,31,.08)]" : "border-[#d2d0c7] bg-[#f5f3ec] hover:border-[#a49c8c]"}`}>
+                    <div className="flex items-center justify-between gap-1"><span className="eyebrow text-[#783d37]">{doc.id}</span><span className={`h-2 w-2 rounded-full ${reviewSignals.some((signal) => signal.sources.some((source) => source.id === doc.id)) ? "bg-[#b47b36]" : "bg-[#9b9b8e]"}`}/></div>
+                    <div className="mt-2 line-clamp-2 text-xs font-bold leading-5">{doc.title}</div>
+                    <div className="mt-2 text-[10px] text-[#8b887d]">{doc.kind}</div>
+                  </button>)}
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#d7d4c9] pt-3">
+              <p className="text-[10px] leading-5 text-[#8b887d]">{reviewSignals.length} review-linked relationship{reviewSignals.length === 1 ? "" : "s"} · {documents.length} indexed sources</p>
+              <p className="text-[10px] text-[#8b887d]">Select a source to inspect its context</p>
+            </div>
+            {(() => {
+              const selected = documents.find((doc) => doc.id === selectedGraphDoc) ?? documents[0];
+              if (!selected) return null;
+              const related = reviewSignals.filter((signal) => signal.sources.some((source) => source.id === selected.id));
+              return <div className="mt-4 grid gap-4 border-t border-[#d7d4c9] pt-4 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+                <div>
+                  <div className="eyebrow text-[#783d37]">Selected source / {selected.id}</div>
+                  <h3 className="serif mt-2 text-xl">{selected.title}</h3>
+                  <p className="mt-1 text-[11px] text-[#8b887d]">{selected.kind} · {selected.date}</p>
+                  <div className="mt-3 space-y-2">
+                    {related.length ? related.map((signal) => <div key={signal.id} className="border-l-2 border-[#b47b36] bg-[#f6f0e5] p-3"><div className="text-[10px] font-bold text-[#8b642f]">{signal.title}</div><p className="mt-1 text-[11px] leading-5 text-[#6f6a60]">{signal.explanation}</p><div className="mt-2 text-[10px] text-[#8b642f]">Also linked: {signal.sources.filter((source) => source.id !== selected.id).map((source) => source.id).join(", ")}</div></div>) : <p className="text-xs leading-5 text-[#77786f]">No automated review link is currently associated with this source. This does not mean the document is unrelated to the case.</p>}
+                  </div>
+                </div>
+                <div className="bg-[#f8f7f2] p-4">
+                  <div className="eyebrow text-[#8b887d]">Original extracted context</div>
+                  {(selected.pageTexts?.length ? selected.pageTexts : [selected.text]).map((page,index) => <div key={index} className="mt-3 border-l border-[#c7c2b5] pl-3"><div className="text-[9px] font-bold uppercase tracking-wider text-[#8b887d]">{selected.pageTexts?.length ? `Page ${index+1}` : "Text"}</div><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#55574f]">{page}</p></div>)}
+                </div>
+              </div>;
+            })()}
+          </section>
           <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
             <div>
               <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Interrogate the record</div><div className="text-[10px] text-[#8b887d]">NATURAL LANGUAGE SEARCH</div></div>
