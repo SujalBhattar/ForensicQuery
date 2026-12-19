@@ -42,3 +42,24 @@ describe("evidence review clock validation", () => {
     expect(result.signals.some((signal) => signal.kind === "time-variance")).toBe(false);
   });
 });
+
+describe("evidence review scaling and context", () => {
+  it("caps candidate-pair analysis for large repeated-token workspaces", () => {
+    const documents = ["A", "B", "C"].map((id) => ({
+      ...document(id, "The maintenance alert was recorded at 19:42 near the sensor entrance."),
+      pages: 50,
+      pageTexts: Array.from({ length: 50 }, () => "The maintenance alert was recorded at 19:42 near the sensor entrance.")
+    }));
+    const result = detectEvidenceReviewSignals(documents);
+    expect(result.analysisTruncated).toBe(true);
+    expect(result.signals.length).toBeLessThanOrEqual(12);
+  });
+
+  it("does not flag unrelated alarm contexts solely because both mention an alarm", () => {
+    const result = detectEvidenceReviewSignals([
+      document("A", "Alarm at 03:00 in the car park."),
+      document("B", "Fire alarm test at 14:00 in building C.")
+    ]);
+    expect(result.signals.some((signal) => signal.kind === "time-variance")).toBe(false);
+  });
+});
