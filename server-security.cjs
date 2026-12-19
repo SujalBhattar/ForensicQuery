@@ -63,5 +63,6 @@ module.exports = {
   MAX_AUTH_FAILURES,
   API_WINDOW_MS,
   createFixedWindowLimiter,
-  createAuthFailureLimiter
+  createAuthFailureLimiter,
+  getClientIp
 };
