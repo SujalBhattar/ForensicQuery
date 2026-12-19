@@ -518,17 +518,17 @@ export default function Home() {
                   <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open evidence <ArrowUpRight size={12}/></span>
                 </button>
                 <button type="button" onClick={() => setActiveSection("analysis")} className="group flex min-h-[145px] flex-col justify-between border border-[#d9d7ce] bg-[#fbfaf6] p-5 text-left transition hover:border-[#783d37] hover:bg-white">
-                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">02 / Questions</span><Search size={18} className="text-[#783d37}"/></div>
+                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">02 / Questions</span><Search size={18} className="text-[#783d37]"/></div>
                   <div><div className="serif text-2xl">Ask the record</div><p className="mt-1 text-xs leading-5 text-[#68665e]">Search across sources and trace each response to its passage.</p></div>
                   <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open analysis <ArrowUpRight size={12}/></span>
                 </button>
                 <button type="button" onClick={() => setActiveSection("timeline")} className="group flex min-h-[145px] flex-col justify-between border border-[#d9d7ce] bg-[#fbfaf6] p-5 text-left transition hover:border-[#783d37] hover:bg-white">
-                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">03 / Sequence</span><Clock3 size={18} className="text-[#783d37}"/></div>
+                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">03 / Sequence</span><Clock3 size={18} className="text-[#783d37]"/></div>
                   <div><div className="serif text-2xl">Case chronology</div><p className="mt-1 text-xs leading-5 text-[#68665e]">Explore recorded times while keeping uncertain entries distinct.</p></div>
                   <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open timeline <ArrowUpRight size={12}/></span>
                 </button>
                 <button type="button" onClick={() => setActiveSection("review")} className="group flex min-h-[145px] flex-col justify-between border border-[#d9d7ce] bg-[#fbfaf6] p-5 text-left transition hover:border-[#783d37] hover:bg-white">
-                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">04 / Verification</span><ShieldCheck size={18} className="text-[#783d37}"/></div>
+                  <div className="flex items-center justify-between"><span className="eyebrow text-[#783d37]">04 / Verification</span><ShieldCheck size={18} className="text-[#783d37]"/></div>
                   <div><div className="serif text-2xl">Review signals</div><p className="mt-1 text-xs leading-5 text-[#68665e]">Inspect automated prompts and compare original source context.</p></div>
                   <span className="mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#783d37]">Open review <ArrowUpRight size={12}/></span>
                 </button>
