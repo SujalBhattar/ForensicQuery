@@ -57,7 +57,7 @@ async function main() {
       ? forwardedFor.split(",")[0].trim()
       : request.socket.remoteAddress || "unknown";
 
-    const authState = authFailures.consume(clientIp);
+    const authState = authFailures.check(clientIp);
     if (!authState.allowed) {
       response.writeHead(429, {
         "Retry-After": String(authState.retryAfterSeconds),
