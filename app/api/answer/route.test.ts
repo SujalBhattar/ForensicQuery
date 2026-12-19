@@ -169,7 +169,7 @@ describe("answer API external synthesis consent", () => {
   it("keeps structured claims aligned with the visible answer limit", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     const generatedClaims = Array.from({ length: 12 }, (_, index) => ({
-      text: `The sensor inspection remains pending. ${"support ".repeat(130)}`,
+      text: `The inspection lacks a completion signature. ${"support ".repeat(130)}`,
       refs: ["E1"]
     }));
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
