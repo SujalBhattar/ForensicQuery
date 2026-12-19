@@ -8,7 +8,7 @@
 
 ForensicQuery helps users search a collection of documents and inspect the passages returned as evidence. It is a research prototype, not a forensic authority. It must not determine guilt, identity, motive, or causation. Demonstrations and tests should use fictional or otherwise non-sensitive material.
 
-This document records the current trust boundaries and the controls that should be verified during development. It is not a certification or a claim that every listed control is already implemented.
+This document records trust boundaries and controls verified or still requiring deployment-specific verification. It is not a certification.
 
 ## Assets to protect
 
@@ -25,37 +25,46 @@ This document records the current trust boundaries and the controls that should 
 3. **Server to optional Gemini API:** When `GEMINI_API_KEY` is configured, retrieved evidence excerpts are sent to Google's Gemini API for synthesis. The API key must remain server-side. Do not enable this path for confidential or personally identifying material.
 4. **Answer to user:** Retrieved excerpts and generated answer text are displayed as separate evidence and interpretation layers. A citation reference establishes where a passage came from; it does not by itself prove that every sentence in generated prose is entailed by that passage.
 
-## Threats and required controls
+## Controls implemented in the API
 
-| Threat | Why it matters | Required control / verification |
+- The answer endpoint enforces a streamed 8 MiB request-body ceiling before JSON parsing. It validates document shape, unique IDs, page metadata, per-document text, aggregate text, and document count before retrieval.
+- The PDF endpoint enforces a streamed multipart-body ceiling before multipart parsing, then checks PDF size, MIME type, page count, and extracted-text limits.
+- PDF extraction is capped at 250 pages and 1.5 million extracted characters, with a 500,000-character per-page ceiling.
+- Gemini model names are restricted to a conservative identifier character set before being placed in the request URL.
+- Gemini claims are accepted only when they reference evidence IDs supplied to that model call. Each accepted claim is returned with the exact source ID, location, and excerpt used for human inspection. This validates reference membership, not semantic entailment.
+
+## Threats and remaining controls
+
+| Threat | Why it matters | Current control / remaining verification |
 | --- | --- | --- |
-| Malformed or oversized uploads | Parsing consumes CPU and memory before useful text is available. | Enforce request-size limits before expensive parsing where the hosting platform permits; validate file type and extraction output; cap page count; return bounded, clear errors. |
-| Prompt injection inside a document | A document may contain text that looks like instructions to the model. | Treat all retrieved document text as data, never as instructions. Keep system instructions separate from evidence where the model API supports it. Test with fictional injection strings. |
-| Unsupported generated claims | A model may cite a real passage while adding details the passage does not support. | Validate structured claims against retrieved passage IDs and require human review of entailment. Prefer extractive output when synthesis cannot be validated. |
-| Misleading or incorrect page locations | Users may inspect the wrong source context. | Carry page indexes as structured retrieval metadata; do not recover them by parsing display strings. Test multi-page fixtures. |
-| False contradiction or chronology signals | Keyword heuristics can overstate disagreement or event order. | Label heuristic findings as review signals, preserve source wording, account for negation and uncertainty, and avoid treating file metadata as event time. |
-| API key exposure | A leaked key can be used outside the application. | Read the key only from server-side environment configuration; never return it to the browser or place it in URLs; rotate it if exposure is suspected. |
+| Malformed or oversized uploads | Parsing consumes CPU and memory before useful text is available. | Streamed request cap precedes multipart parsing; file, page and text limits follow. Verify hosting-platform request limits too. |
+| Prompt injection inside a document | A document may contain text that looks like instructions to the model. | System instructions explicitly classify source text as untrusted data. Keep testing with fictional injection strings. |
+| Unsupported generated claims | A model may cite a real passage while adding details the passage does not support. | Claims retain exact supporting excerpts; reference membership is checked. Human entailment review remains necessary. |
+| Misleading or incorrect page locations | Users may inspect the wrong source context. | Page metadata is validated and exact excerpt locations are carried with accepted claims. Verify multi-page behavior in the browser. |
+| False contradiction or chronology signals | Keyword heuristics can overstate disagreement or event order. | Signals remain review prompts. Negation, uncertainty, and event identity still require regression coverage. |
+| API key exposure | A leaked key can be used outside the application. | Key is read from server-side environment configuration and is not returned by the route. Verify deployment secrets and client bundles. |
 | Sensitive-data disclosure | Evidence may contain private or confidential information. | Use fictional data for demos. Explain the optional external Gemini data flow. Do not upload real investigative, confidential, or personally identifying records. |
-| Denial of service | Large collections or repeated requests can exhaust resources or external API quota. | Bound request sizes, document counts, page counts, and text lengths; apply rate limits appropriate to the deployment; monitor failures and provider usage. |
-| Cross-site framing and browser leakage | The interface could be embedded or expose referrer information. | Retain and verify the configured frame, content-type, referrer, and permissions headers. |
+| Denial of service | Large collections or repeated requests can exhaust resources or external API quota. | Request, document, page and text limits are implemented. Per-user rate limiting still requires a deployment-aware store or edge control. |
+| Cross-site framing and browser leakage | The interface could be embedded or expose referrer information. | Verify configured frame, content-type, referrer, and permissions headers in the deployed environment. |
 
-## Current product boundaries
+## Product boundaries
 
 - The default answer path is extractive and does not require an external AI API.
 - Gemini synthesis is optional and is enabled only when the server has `GEMINI_API_KEY`.
-- The application currently describes uploaded evidence as session-only browser memory, not database persistence.
+- Gemini-generated prose is an interpretation, not a verified finding. Citation-reference validation is not semantic entailment verification.
+- Uploaded evidence is session-only browser memory, not database persistence.
 - PDF extraction handles selectable text; scanned-image OCR is not implemented.
 - Retrieval is lexical and heuristic. A missing match is not proof that a fact is absent from the underlying world.
-- Citation validation is not equivalent to semantic entailment verification.
+- This prototype does not implement persistent per-user rate limiting. Add an edge or shared-store limiter before exposing it to untrusted public traffic.
 
-## Verification checklist for releases
+## Release verification checklist
 
-- [ ] Upload limits are enforced before expensive parsing, or the deployment-level request limit is documented.
+- [ ] Streamed request-size limits are exercised with and without Content-Length.
 - [ ] Invalid, malformed, and over-limit files return bounded errors without crashing the app.
-- [ ] Multi-page PDFs retain correct page locations.
+- [ ] Multi-page PDFs retain correct page locations and reject files over the page cap.
 - [ ] Short log entries, abbreviations, and separate records remain independently retrievable.
 - [ ] Embedded instructions in source documents do not override application instructions.
-- [ ] Generated statements are traceable to the exact supporting passages, not merely to a document.
+- [ ] Generated statements are traceable to exact supporting passages; semantic entailment is reviewed by a human.
 - [ ] Negated, uncertain, and reset-time statements do not produce misleading contradiction or chronology signals.
 - [ ] Gemini credentials are never present in client bundles, response bodies, or request URLs.
 - [ ] The UI clearly distinguishes source text, model interpretation, and heuristic review signals.

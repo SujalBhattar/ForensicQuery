@@ -1,16 +1,90 @@
 import { NextResponse } from "next/server";
 import { buildExtractiveAnswer, searchEvidence } from "@/lib/retrieval";
+import { InvalidJsonBodyError, readBoundedJson, RequestBodyTooLargeError } from "@/lib/request-body";
 import type { EvidenceDocument, EvidenceHit } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-type GroundedClaim = { text: string; sourceIds: string[] };
+const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
+const MAX_DOCUMENTS = 60;
+const MAX_TOTAL_TEXT_CHARS = 1_500_000;
+const MAX_DOCUMENT_TEXT_CHARS = 500_000;
+const MAX_DOCUMENT_PAGES = 250;
+
+type GroundedClaim = {
+  text: string;
+  sourceIds: string[];
+  evidence: Array<{ sourceId: string; location: string; excerpt: string }>;
+};
 
 function fallbackClaims(hits: EvidenceHit[]): GroundedClaim[] {
   return hits.slice(0, 4).map((hit) => ({
     text: hit.excerpt,
-    sourceIds: [hit.document.id]
+    sourceIds: [hit.document.id],
+    evidence: [{ sourceId: hit.document.id, location: hit.location, excerpt: hit.excerpt }]
   }));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateDocuments(value: unknown): { documents?: EvidenceDocument[]; error?: string } {
+  if (!Array.isArray(value) || value.length > MAX_DOCUMENTS) {
+    return { error: `Provide up to ${MAX_DOCUMENTS} evidence documents.` };
+  }
+
+  const documents: EvidenceDocument[] = [];
+  const ids = new Set<string>();
+  let totalChars = 0;
+
+  for (const item of value) {
+    if (!isRecord(item)) return { error: "Each evidence document must be an object." };
+
+    const { id, title, kind, date, pages, text, pageTexts, source } = item;
+    if (
+      typeof id !== "string" || !id.trim() || id.length > 120 ||
+      typeof title !== "string" || !title.trim() || title.length > 240 ||
+      typeof kind !== "string" || kind.length > 100 ||
+      typeof date !== "string" || date.length > 80 ||
+      typeof text !== "string" || text.length > MAX_DOCUMENT_TEXT_CHARS ||
+      !Number.isInteger(pages) || (pages as number) < 1 || (pages as number) > MAX_DOCUMENT_PAGES ||
+      (source !== "demo" && source !== "upload")
+    ) {
+      return { error: "An evidence document has invalid or oversized metadata." };
+    }
+    if (ids.has(id)) return { error: "Evidence document IDs must be unique." };
+    ids.add(id);
+
+    let effectiveChars = text.length;
+    if (pageTexts !== undefined) {
+      if (
+        !Array.isArray(pageTexts) ||
+        pageTexts.length !== pages ||
+        pageTexts.length > MAX_DOCUMENT_PAGES ||
+        pageTexts.some((page) => typeof page !== "string" || page.length > MAX_DOCUMENT_TEXT_CHARS)
+      ) {
+        return { error: "Page text metadata must contain one bounded text entry per declared page." };
+      }
+      effectiveChars = (pageTexts as string[]).reduce((sum, page) => sum + page.length, 0);
+      if (effectiveChars > MAX_DOCUMENT_TEXT_CHARS) {
+        return { error: "A document's extracted page text exceeds the current limit." };
+      }
+    }
+
+    totalChars += effectiveChars;
+    if (totalChars > MAX_TOTAL_TEXT_CHARS) {
+      return { error: "Evidence exceeds the current request limits." };
+    }
+
+    documents.push({
+      id, title, kind, date, pages: pages as number, text,
+      ...(pageTexts === undefined ? {} : { pageTexts: pageTexts as string[] }),
+      source
+    });
+  }
+
+  return { documents };
 }
 
 async function synthesize(question: string, hits: EvidenceHit[]) {
@@ -29,6 +103,7 @@ async function synthesize(question: string, hits: EvidenceHit[]) {
 
   try {
     const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) throw new Error("Invalid synthesis model configuration.");
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
       {
@@ -44,7 +119,8 @@ async function synthesize(question: string, hits: EvidenceHit[]) {
                 "Return valid JSON: { answer: string, claims: [{ text: string, refs: string[] }] }.",
                 "Every factual claim must cite one or more supplied evidence refs. Never invent refs.",
                 "If evidence is silent, say it is not recorded. Missing documentation is not proof that something did not happen.",
-                "Separate conflicting accounts. Do not infer identity, guilt, motive, or causation."
+                "Separate conflicting accounts. Do not infer identity, guilt, motive, or causation.",
+                "Keep each claim narrow and directly tied to the cited excerpt. Do not add details that are not stated in the excerpt."
               ].join("\n")
             }]
           },
@@ -65,16 +141,33 @@ async function synthesize(question: string, hits: EvidenceHit[]) {
       answer?: string;
       claims?: Array<{ text?: string; refs?: string[] }>;
     };
-    const claims = (parsed.claims ?? []).flatMap((claim) => {
-      const sourceIds = (claim.refs ?? [])
-        .map((ref) => evidence.find((item) => item.ref === ref)?.sourceId)
-        .filter((id): id is string => Boolean(id && evidence.some((item) => item.sourceId === id)));
-      return claim.text?.trim() && sourceIds.length
-        ? [{ text: claim.text.trim(), sourceIds: [...new Set(sourceIds)] }]
+
+    const claims = (Array.isArray(parsed.claims) ? parsed.claims : []).flatMap((claim) => {
+      const validRefs = Array.isArray(claim.refs)
+        ? [...new Set(claim.refs.filter((ref): ref is string => typeof ref === "string"))]
         : [];
+      const supportingEvidence = validRefs
+        .map((ref) => evidence.find((item) => item.ref === ref))
+        .filter((item): item is (typeof evidence)[number] => Boolean(item));
+      const text = typeof claim.text === "string" ? claim.text.trim() : "";
+      if (!text || text.length > 1200 || !supportingEvidence.length) return [];
+      return [{
+        text,
+        sourceIds: [...new Set(supportingEvidence.map((item) => item.sourceId))],
+        evidence: supportingEvidence.map((item) => ({
+          sourceId: item.sourceId,
+          location: item.location,
+          excerpt: item.excerpt
+        }))
+      }];
     });
+
     if (!parsed.answer?.trim() || !claims.length) throw new Error("No verifiable claims");
-    return { answer: parsed.answer.trim(), claims, provider: "gemini" };
+    return {
+      answer: parsed.answer.trim().slice(0, 8000),
+      claims,
+      provider: "gemini-review-required"
+    };
   } catch {
     return { answer: buildExtractiveAnswer(hits), claims: fallbackClaims(hits), provider: "extractive-fallback" };
   }
@@ -82,24 +175,23 @@ async function synthesize(question: string, hits: EvidenceHit[]) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await readBoundedJson<unknown>(request, MAX_REQUEST_BYTES);
+    if (!isRecord(body)) {
+      return NextResponse.json({ error: "The request body must be a JSON object." }, { status: 400 });
+    }
+
     const question = typeof body.question === "string" ? body.question.trim() : "";
-    const documents = body.documents as EvidenceDocument[];
     if (!question || question.length > 1200) {
       return NextResponse.json({ error: "Enter a question of up to 1,200 characters." }, { status: 400 });
     }
-    if (!Array.isArray(documents) || documents.length > 60) {
-      return NextResponse.json({ error: "Provide up to 60 evidence documents." }, { status: 400 });
-    }
-    const totalChars = documents.reduce((sum, doc) => sum + (typeof doc?.text === "string" ? doc.text.length : 0), 0);
-    if (totalChars > 1_500_000 || documents.some((doc) =>
-      typeof doc?.id !== "string" || typeof doc?.title !== "string" ||
-      typeof doc?.text !== "string" || doc.text.length > 500_000
-    )) {
-      return NextResponse.json({ error: "Evidence exceeds the current request limits." }, { status: 413 });
+
+    const validation = validateDocuments(body.documents);
+    if (!validation.documents) {
+      const status = validation.error?.includes("exceeds") ? 413 : 400;
+      return NextResponse.json({ error: validation.error }, { status });
     }
 
-    const result = searchEvidence(question, documents);
+    const result = searchEvidence(question, validation.documents);
     if (result.status === "insufficient") {
       return NextResponse.json({
         ...result,
@@ -111,7 +203,13 @@ export async function POST(request: Request) {
 
     const synthesis = await synthesize(question, result.hits);
     return NextResponse.json({ ...result, ...synthesis });
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: "The request exceeds the current size limit." }, { status: 413 });
+    }
+    if (error instanceof InvalidJsonBodyError) {
+      return NextResponse.json({ error: "The request body must contain valid JSON." }, { status: 400 });
+    }
     return NextResponse.json({ error: "The question could not be processed. Please try again." }, { status: 400 });
   }
 }
