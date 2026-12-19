@@ -86,6 +86,7 @@ export async function POST(request: Request) {
     if (!text) {
       return NextResponse.json({
         error: "No selectable text was found in this PDF. It may contain scanned page images; OCR is not available yet.",
+        pages: pageTexts,
         pagesWithoutText
       }, { status: 422 });
     }
