@@ -52,6 +52,7 @@ export default function Home() {
   const isDemoWorkspace = documents.length === demoDocuments.length && documents.every((doc, index) => doc.id === demoDocuments[index].id && doc.source === "demo");
   const workspaceName = isDemoWorkspace ? "Northbridge Inquiry" : "Evidence workspace";
   const workspaceReference = isDemoWorkspace ? "Case FQ-001 · Demonstration" : `Local workspace · ${documents.length} sources`;
+  const workspaceReady = storageReady || storageStatus === "error";
 
   useEffect(() => {
     let active = true;
@@ -95,7 +96,7 @@ export default function Home() {
   }, [documents, storageReady]);
 
   async function handleFiles(files: FileList | null) {
-    if (!files || uploading) return;
+    if (!files || uploading || !workspaceReady) return;
     const selectedFiles = Array.from(files);
     const additions: EvidenceDocument[] = [];
     const errors: string[] = [];
@@ -188,6 +189,20 @@ export default function Home() {
     } finally {
       setUploading(false);
     }
+  }
+
+  function resetToDemoWorkspace() {
+    if (!window.confirm("This replaces the current local workspace with the fictional Northbridge demo. Export a backup first if you want to keep your current evidence. Continue?")) return;
+    setDocuments(demoDocuments);
+    setQuestion(suggested[0]);
+    setResult(searchEvidence(suggested[0], demoDocuments));
+    setAnswer("");
+    setClaims([]);
+    setProvider("extractive");
+    setActiveHit(0);
+    setSelectedGraphDoc("EV-001");
+    setSelectedChronologyEvent(null);
+    setUploadMessage("Fictional demo workspace restored. Saving locally…");
   }
 
   function exportWorkspaceBackup() {
@@ -297,14 +312,15 @@ export default function Home() {
             {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start gap-2.5 px-2 py-2.5 hover:bg-[#f2f0e9]"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div></div></div>)}
           </div>
           {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
-          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
+          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple disabled={uploading || !workspaceReady} accept=".pdf,.txt,.md,.csv" onChange={(event) => { void handleFiles(event.target.files); event.currentTarget.value = ""; }}/></label>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">PDF up to 12 MB; text, Markdown and CSV up to 2 MB each. Maximum 60 files and 1.5 million extracted characters per workspace.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onClick={exportWorkspaceBackup} disabled={!documents.length} className="flex items-center justify-center gap-2 border border-[#d9d7ce] bg-[#f2f0e9] px-2 py-2.5 text-[10px] font-semibold hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"><Download size={13}/> Export backup</button>
-            <button type="button" onClick={() => backupInputRef.current?.click()} className="flex items-center justify-center gap-2 border border-[#d9d7ce] bg-[#f2f0e9] px-2 py-2.5 text-[10px] font-semibold hover:bg-white"><FileUp size={13}/> Import backup</button>
-            <input ref={backupInputRef} type="file" accept=".json,application/json" className="hidden" onChange={(event) => { void importWorkspaceBackup(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }}/>
+            <button type="button" onClick={exportWorkspaceBackup} disabled={!workspaceReady || !documents.length} className="flex items-center justify-center gap-2 border border-[#d9d7ce] bg-[#f2f0e9] px-2 py-2.5 text-[10px] font-semibold hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"><Download size={13}/> Export backup</button>
+            <button type="button" onClick={() => backupInputRef.current?.click()} disabled={!workspaceReady} className="flex items-center justify-center gap-2 border border-[#d9d7ce] bg-[#f2f0e9] px-2 py-2.5 text-[10px] font-semibold hover:bg-white"><FileUp size={13}/> Import backup</button>
+            <input ref={backupInputRef} type="file" accept=".json,application/json" disabled={!workspaceReady} className="hidden" onChange={(event) => { void importWorkspaceBackup(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }}/>
           </div>
           <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">Backups include full document text. Store them privately. Import replaces the current workspace.</p>
+          <button type="button" onClick={resetToDemoWorkspace} disabled={!workspaceReady} className="mt-2 w-full border border-[#d9d7ce] px-2 py-2 text-[10px] font-semibold text-[#783d37] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">Reset to fictional demo workspace</button>
           <div className="mt-3 border border-[#d9d7ce] bg-[#f2f0e9] p-3" role="status" aria-live="polite">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#58664f]">{storageStatus === "saved" ? "Saved on this device" : storageStatus === "error" ? "Local storage needs attention" : "Local workspace storage"}</div>
             <p className="mt-1 text-[10px] leading-relaxed text-[#77786f]">{storageMessage || (storageStatus === "saved" ? "Your evidence is stored in this browser only. It is not uploaded for storage or synced to an account." : storageStatus === "error" ? "Your current session remains available, but changes may not survive a refresh." : "Restoring or saving this workspace in your browser…")}</p>
