@@ -66,6 +66,20 @@ describe("answer API external synthesis consent", () => {
     expect(sentBody.contents[0].parts[0].text).toContain("Was the sensor inspection completed on 14 October?");
   });
 
+  it("rejects non-JSON request content types", async () => {
+    const request = new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "{"
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(415);
+    await expect(response.json()).resolves.toEqual({
+      error: "A JSON request body is required."
+    });
+  });
+
   it("returns a bounded 400 response for malformed JSON", async () => {
     const request = new Request("http://localhost/api/answer", {
       method: "POST",
