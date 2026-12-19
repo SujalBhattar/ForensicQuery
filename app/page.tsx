@@ -470,7 +470,7 @@ export default function Home() {
                     <div className="flex items-center justify-between gap-2"><span className="text-sm font-bold tabular-nums">{event.timeLabel}</span>{event.uncertain && <span className="text-[9px] font-bold uppercase tracking-wider text-[#946b32]">Uncertain time</span>}</div>
                     <h3 className="serif mt-3 text-xl leading-snug">{event.title}</h3>
                     <p className="mt-2 min-h-[60px] text-xs leading-5 text-[#62645d]">{event.excerpt}</p>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3"><span className="text-[10px] text-[#68665e]">{event.sourceDate} · {event.location}</span><span className="eyebrow text-[#783d37]">{event.sourceId}</span></div>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#e3e1d8] pt-3"><span className="text-[10px] text-[#68665e]">{event.eventDate} · {event.location}</span><span className="eyebrow text-[#783d37]">{event.sourceId}</span></div>
                   </button>
                 ))}
                 {chronology.events.length === 0 && <div className="w-full border border-dashed border-[#c9c6ba] p-6 text-xs text-[#62645d]">No explicit clock times were detected in the indexed documents. The source text remains available below.</div>}
@@ -480,7 +480,7 @@ export default function Home() {
             {selectedTimelineEvent && <div className="mt-2 border border-[#d9d7ce] bg-[#f8f7f2] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2"><div className="eyebrow text-[#783d37]">Selected chronology entry / {selectedTimelineEvent.sourceId}</div><span className="text-[10px] text-[#68665e]">{selectedTimelineEvent.sourceTitle} · {selectedTimelineEvent.location}</span></div>
               <p className="mt-2 text-xs leading-5 text-[#55574f]">“{selectedTimelineEvent.excerpt}”</p>
-              <p className="mt-2 text-[10px] text-[#68665e]">Recorded date: {selectedTimelineEvent.sourceDate}. This entry is shown as written in its source, not as an independently verified event.</p>
+              <p className="mt-2 text-[10px] text-[#68665e]">Event date noted in passage: {selectedTimelineEvent.eventDate}. Source file date: {selectedTimelineEvent.sourceDate}. This entry is shown as written in its source, not as an independently verified event.</p>
             </div>}
             {chronology.approximate.length > 0 && <div className="mt-3 border border-[#d9d7ce] bg-[#eeece4] p-4">
               <div className="eyebrow text-[#8b642f]">Approximate / no clock time stated</div>
