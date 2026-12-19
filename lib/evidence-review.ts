@@ -11,7 +11,7 @@ export type EvidenceReviewSignal = {
 
 export type EvidenceReviewResult = { signals: EvidenceReviewSignal[]; omittedCount: number; analysisTruncated: boolean };
 
-type Passage = EvidenceReviewSignal["sources"][number] & { text: string; tokens: Set<string> };
+type Passage = EvidenceReviewSignal["sources"][number] & { text: string; tokens: Set<string>; contextTokens: Set<string> };
 
 const STOP = new Set(["the","and","for","that","with","from","this","was","were","are","what","when","where","who","does","did","about","into","have","has","been","reported","show","tell","please","according","record","records","document","documents","evidence","case","file","files","on","in","do","is","it","at","to","of","by","as","or","be","not","no","a","an","their","they","there","had","has"]);
 const EVENT_WORDS = new Set(["alert","alarm","inspection","sensor","visit","maintenance","panel","entrance","corridor"]);
@@ -39,6 +39,7 @@ function words(text: string): Set<string> {
 function passages(documents: EvidenceDocument[]): Passage[] {
   return documents.flatMap((doc) => {
     const pages = doc.pageTexts?.length ? doc.pageTexts : [doc.text];
+    const contextTokens = words(pages.join(" "));
     return pages.flatMap((page, index) => {
       const excerpt = page.trim();
       if (!excerpt) return [];
@@ -48,7 +49,8 @@ function passages(documents: EvidenceDocument[]): Passage[] {
         location: doc.pageTexts?.length ? `p. ${index + 1}` : "text",
         excerpt,
         text: excerpt.toLowerCase(),
-        tokens: words(excerpt)
+        tokens: words(excerpt),
+        contextTokens
       }];
     });
   });
@@ -113,7 +115,9 @@ export function detectEvidenceReviewSignals(documents: EvidenceDocument[]): Evid
     const b = items[j];
     const shared = [...a.tokens].filter((token) => b.tokens.has(token));
     const alertPair = /\b(alert|alarm)\b/.test(a.text) && /\b(alert|alarm)\b/.test(b.text);
-    const sharedContext = shared.some((token) => ["sensor", "inspection", "entrance", "panel", "corridor", "maintenance", "visit"].includes(token));
+    const sharedContext = [...a.contextTokens].some((token) =>
+      b.contextTokens.has(token) && ["sensor", "inspection", "entrance", "panel", "corridor", "maintenance", "visit", "access", "security", "site"].includes(token)
+    );
     const sharedEvent = sharedContext && (shared.some((token) => EVENT_WORDS.has(token)) || alertPair);
 
     const aTimeMatches = [...a.text.matchAll(TIME)].filter(validTimeMatch);
