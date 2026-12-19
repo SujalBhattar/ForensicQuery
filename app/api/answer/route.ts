@@ -105,10 +105,13 @@ async function synthesize(question: string, hits: EvidenceHit[]) {
     const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
     if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) throw new Error("Invalid synthesis model configuration.");
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
