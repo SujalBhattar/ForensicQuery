@@ -1,0 +1,151 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { ArrowUpRight, BookOpen, ChevronDown, CircleHelp, Clock3, FilePlus2, FileText, Fingerprint, FolderOpen, Search, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
+import { demoDocuments } from "@/lib/demo-data";
+import { searchEvidence } from "@/lib/retrieval";
+import type { EvidenceDocument } from "@/lib/types";
+
+const suggested = [
+  "What is documented about the east service entrance alert?",
+  "Was the sensor inspection completed on 14 October?",
+  "Do the records identify who was associated with the alert?"
+];
+
+export default function Home() {
+  const [documents, setDocuments] = useState<EvidenceDocument[]>(demoDocuments);
+  const [question, setQuestion] = useState(suggested[0]);
+  const [submitted, setSubmitted] = useState(suggested[0]);
+  const [activeHit, setActiveHit] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const result = useMemo(() => searchEvidence(submitted, documents), [submitted, documents]);
+  const uploadCount = documents.filter((doc) => doc.source === "upload").length;
+
+  async function handleFiles(files: FileList | null) {
+    if (!files) return;
+    const additions: EvidenceDocument[] = [];
+    for (const file of Array.from(files)) {
+      if (!/\.(txt|md|csv)$/i.test(file.name)) continue;
+      const text = await file.text();
+      if (!text.trim()) continue;
+      additions.push({
+        id: `UP-${Date.now()}-${additions.length}`,
+        title: file.name,
+        kind: file.name.split(".").pop()?.toUpperCase() ?? "Document",
+        date: new Date(file.lastModified).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+        pages: Math.max(1, Math.ceil(text.length / 2400)),
+        text,
+        source: "upload"
+      });
+    }
+    if (additions.length) {
+      setDocuments((current) => [...current, ...additions]);
+      setSubmitted("Summarise the newly uploaded evidence");
+      setQuestion("Summarise the newly uploaded evidence");
+    }
+  }
+
+  function ask(value = question) {
+    if (!value.trim()) return;
+    setSubmitted(value.trim());
+    setActiveHit(0);
+  }
+
+  const visibleDocs = showAll ? documents : documents.slice(0, 4);
+
+  return (
+    <main className="min-h-screen">
+      <header className="border-b border-[#d9d7ce] bg-[#f7f5ef]">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 md:px-9">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center bg-[#783d37] text-[#f7f5ef]"><Fingerprint size={20}/></div>
+            <div><div className="text-[13px] font-black tracking-[.19em]">FORENSICQUERY</div><div className="eyebrow mt-1 text-[#85847b]">Evidence intelligence</div></div>
+          </div>
+          <div className="hidden items-center gap-6 text-xs text-[#77786f] md:flex"><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#65785a]"/> LOCAL WORKSPACE</span><span>FICTIONAL CASE / FQ-001</span></div>
+          <button className="flex items-center gap-2 border border-[#d9d7ce] px-3 py-2 text-xs font-semibold hover:bg-white"><ShieldCheck size={14}/> Evidence protocol</button>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-[1440px] grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="border-b border-[#d9d7ce] bg-[#eae8e0] p-5 md:min-h-[calc(100vh-69px)] md:border-b-0 md:border-r md:p-6">
+          <div className="eyebrow text-[#8b887d]">Workspace</div>
+          <div className="mt-4 flex items-center gap-3 border-b border-[#d2d0c7] pb-5">
+            <div className="flex h-10 w-10 items-center justify-center bg-[#d8d5ca] text-[#783d37]"><FolderOpen size={18}/></div>
+            <div className="min-w-0"><div className="truncate text-sm font-bold">Northbridge Inquiry</div><div className="mt-1 text-[11px] text-[#77786f]">Case FQ-001 · Demonstration</div></div>
+          </div>
+          <div className="mt-6 flex items-center justify-between"><span className="eyebrow text-[#8b887d]">Evidence files</span><span className="text-xs tabular-nums text-[#77786f]">{documents.length.toString().padStart(2,"0")}</span></div>
+          <div className="mt-3 space-y-1">
+            {visibleDocs.map((doc) => <div key={doc.id} className="flex items-start gap-2.5 px-2 py-2.5 hover:bg-[#f2f0e9]"><FileText className="mt-0.5 shrink-0 text-[#8b887d]" size={15}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{doc.title}</div><div className="mt-1 text-[10px] text-[#8b887d]">{doc.kind} · {doc.date}</div></div></div>)}
+          </div>
+          {documents.length > 4 && <button onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 px-2 text-[11px] font-semibold text-[#783d37]">{showAll ? "Show less" : "View all files"} <ChevronDown size={12}/></button>}
+          <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#b9b6aa] px-3 py-3 text-xs font-semibold text-[#55574f] transition hover:border-[#783d37] hover:bg-[#f2f0e9]"><UploadCloud size={15}/> Add evidence files<input className="hidden" type="file" multiple accept=".txt,.md,.csv" onChange={(event) => void handleFiles(event.target.files)}/></label>
+          <p className="mt-2 text-[10px] leading-relaxed text-[#8b887d]">Text, Markdown and CSV files. Uploaded content stays in this browser session.</p>
+          <div className="mt-8 border-t border-[#d2d0c7] pt-5">
+            <div className="eyebrow text-[#8b887d]">Case overview</div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="bg-[#f2f0e9] p-3"><div className="text-xl font-semibold tabular-nums">{documents.length}</div><div className="mt-1 text-[10px] text-[#77786f]">Sources</div></div>
+              <div className="bg-[#f2f0e9] p-3"><div className="text-xl font-semibold tabular-nums">{uploadCount}</div><div className="mt-1 text-[10px] text-[#77786f]">Your files</div></div>
+            </div>
+          </div>
+          <div className="mt-8 flex items-start gap-2 border-l-2 border-[#b47b36] pl-3 text-[10px] leading-relaxed text-[#77786f]"><CircleHelp size={13} className="mt-0.5 shrink-0"/> Demo records are fictional. Search results are retrieval matches, not findings of fact.</div>
+        </aside>
+
+        <section className="min-w-0 px-5 py-8 md:px-10 md:py-10">
+          <div className="paper-grid relative overflow-hidden border-b border-[#d9d7ce] pb-8">
+            <div className="relative z-10 max-w-3xl">
+              <div className="eyebrow flex items-center gap-2 text-[#783d37]"><span className="h-px w-7 bg-[#783d37]"/> Investigation workspace / 01</div>
+              <h1 className="serif mt-5 text-5xl leading-[.98] tracking-[-.045em] md:text-7xl">The truth is<br/><span className="italic text-[#783d37]">in the evidence.</span></h1>
+              <p className="mt-5 max-w-xl text-sm leading-6 text-[#77786f]">Ask questions across fragmented case files. Follow every answer to its source. Know when the record doesn't give you enough.</p>
+            </div>
+            <div className="absolute right-2 top-4 hidden h-36 w-36 items-center justify-center rounded-full border border-[#d9d7ce] md:flex"><div className="absolute h-28 w-28 rounded-full border border-dashed border-[#c5c1b5]"/><Fingerprint size={48} strokeWidth={0.8} className="text-[#b8b3a6]"/><span className="absolute bottom-0 bg-[#f2f0e9] px-2 eyebrow text-[#8b887d]">FQ / 001</span></div>
+          </div>
+
+          <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
+            <div>
+              <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Interrogate the record</div><div className="text-[10px] text-[#8b887d]">NATURAL LANGUAGE SEARCH</div></div>
+              <div className="mt-3 border border-[#c9c6ba] bg-[#f8f7f2] p-2 shadow-[0_8px_30px_rgba(32,34,31,.04)] focus-within:border-[#783d37]">
+                <div className="flex items-start gap-3 px-2 pt-2"><Search className="mt-1 text-[#783d37]" size={18}/><input ref={inputRef} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ask(); }} placeholder="Ask a question across all case files..." className="min-h-12 w-full bg-transparent text-sm outline-none placeholder:text-[#aaa79c]"/></div>
+                <div className="mt-3 flex items-center justify-between border-t border-[#e3e1d8] px-2 pt-2"><span className="text-[10px] text-[#8b887d]">Searching {documents.length} indexed sources</span><button onClick={() => ask()} className="flex items-center gap-2 bg-[#783d37] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5f302c]">Search evidence <ArrowUpRight size={14}/></button></div>
+              </div>
+              <div className="mt-4"><div className="eyebrow text-[#8b887d]">Suggested questions</div><div className="mt-2 flex flex-wrap gap-2">{suggested.map((item) => <button key={item} onClick={() => { setQuestion(item); ask(item); }} className="border border-[#d9d7ce] px-3 py-2 text-left text-[11px] text-[#65665e] transition hover:border-[#783d37] hover:text-[#783d37]">{item}</button>)}</div></div>
+
+              <div className="mt-9">
+                <div className="flex items-center justify-between border-b border-[#d9d7ce] pb-3"><div className="eyebrow text-[#8b887d]">Query response</div><div className="flex items-center gap-1.5 text-[10px] text-[#8b887d]"><Sparkles size={12}/> Retrieval engine</div></div>
+                {result.status === "supported" ? <div className="py-5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#58664f]"><ShieldCheck size={15}/> Relevant evidence located</div>
+                  <p className="serif mt-3 text-2xl leading-snug">The records contain {result.hits.length} relevant passage{result.hits.length === 1 ? "" : "s"} for this question.</p>
+                  <p className="mt-3 max-w-2xl text-xs leading-5 text-[#77786f]">The excerpts below are the source material retrieved by the search. Review the original context before drawing conclusions. A retrieval match is not proof that a claim is true.</p>
+                  <div className="mt-6 space-y-3">{result.hits.map((hit, index) => <button key={hit.document.id + index} onClick={() => setActiveHit(index)} className={`block w-full border p-4 text-left transition ${activeHit === index ? "border-[#783d37] bg-[#f8f7f2]" : "border-[#d9d7ce] bg-transparent hover:bg-[#eeece4]"}`}>
+                    <div className="flex items-center justify-between gap-3"><span className="eyebrow text-[#783d37]">Source {String(index + 1).padStart(2,"0")} / {hit.document.id}</span><span className="text-[10px] text-[#8b887d]">{hit.document.title} · p.{hit.page}</span></div>
+                    <p className="mt-3 text-sm leading-6 text-[#41433d]">“{hit.excerpt}”</p>
+                    <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-[#8b887d]">Lexical relevance · {(hit.score * 100).toFixed(0)}%</span><span className="flex items-center gap-1 text-[10px] font-bold text-[#783d37]">Inspect source <ArrowUpRight size={12}/></span></div>
+                  </button>)}</div>
+                </div> : <div className="my-5 border border-[#d8c6a9] bg-[#f6f0e5] p-5"><div className="flex items-center gap-2 text-xs font-bold text-[#8b642f]"><CircleHelp size={16}/> Insufficient evidence</div><p className="serif mt-3 text-2xl">The record doesn't support a reliable answer yet.</p><p className="mt-2 text-xs leading-5 text-[#77786f]">No passage met the current retrieval threshold. Try a different wording or add more source documents. ForensicQuery will not fill gaps with guesses.</p></div>}
+              </div>
+            </div>
+
+            <aside className="space-y-7">
+              <div className="border border-[#d9d7ce] bg-[#eae8e0] p-5">
+                <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Evidence protocol</div><ShieldCheck size={16} className="text-[#58664f]"/></div>
+                <h2 className="serif mt-3 text-2xl">Trace every claim.</h2>
+                <div className="mt-4 space-y-3">
+                  {[["01","Source-linked","Every result points to a named evidence file."],["02","Context preserved","Excerpts remain verbatim and inspectable."],["03","Uncertainty visible","Missing support is reported, not invented."]].map(([n,title,desc]) => <div key={n} className="flex gap-3 border-t border-[#d2d0c7] pt-3"><span className="eyebrow text-[#a09b8e]">{n}</span><div><div className="text-xs font-bold">{title}</div><div className="mt-1 text-[11px] leading-5 text-[#77786f]">{desc}</div></div></div>)}
+                </div>
+              </div>
+              <div className="border border-[#d9d7ce] p-5">
+                <div className="flex items-center justify-between"><div className="eyebrow text-[#8b887d]">Case activity</div><Clock3 size={15} className="text-[#8b887d]"/></div>
+                <div className="mt-5 space-y-5">
+                  {[["14 OCT 2026","Site incident report entered"],["14 OCT 2026","Facilities log updated"],["15 OCT 2026","Witness statement recorded"]].map(([date,event],i) => <div key={event} className="relative flex gap-3"><div className="relative mt-1 flex w-3 justify-center"><span className="h-2 w-2 rounded-full bg-[#783d37]"/>{i < 2 && <span className="absolute top-3 h-8 w-px bg-[#d9d7ce]"/>}</div><div><div className="eyebrow text-[#9a9588]">{date}</div><div className="mt-1 text-xs">{event}</div></div></div>)}
+                </div>
+                <div className="mt-5 border-t border-[#d9d7ce] pt-3 text-[10px] leading-5 text-[#8b887d]">Illustrative chronology from the fictional demonstration set. Event dates are not independently verified.</div>
+              </div>
+              <div className="flex items-start gap-3 bg-[#20221f] p-5 text-[#f2f0e9]"><BookOpen size={17} className="mt-0.5 shrink-0 text-[#d4b88d]"/><div><div className="eyebrow text-[#d4b88d]">Investigator's note</div><p className="serif mt-2 text-lg leading-snug">A source can tell you what was recorded. It cannot, by itself, tell you what happened.</p></div></div>
+            </aside>
+          </div>
+          <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#d9d7ce] py-5 text-[10px] text-[#8b887d] md:flex-row"><span>FORENSICQUERY / EVIDENCE, NOT ASSUMPTIONS</span><span>DEMONSTRATION ENVIRONMENT · FICTIONAL CASE DATA</span></footer>
+        </section>
+      </div>
+    </main>
+  );
+}
