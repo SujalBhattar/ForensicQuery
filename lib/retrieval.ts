@@ -27,8 +27,10 @@ export function normalizeEvidenceTerm(word: string): string {
   if (word.length > 4 && SILENT_E_TERMS.has(word)) return word.slice(0, -1);
   if (word.length > 5 && word.endsWith("ion")) return word.slice(0, -3);
   if (word.length > 4 && word.endsWith("ed")) return word.slice(0, -2);
-  if (word.length > 4 && word.endsWith("es")) return word.slice(0, -2);
-  if (word.length > 3 && word.endsWith("s")) return word.slice(0, -1);
+  // Remove -es only where English plural spelling adds a syllable. For
+  // words such as "states" and "cases", remove only the final plural -s.
+  if (/(?:ches|shes|xes|zes|sses)$/.test(word)) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
   return word;
 }
 
