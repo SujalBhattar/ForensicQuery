@@ -13,8 +13,8 @@ describe("demo evidence integrity", () => {
 
   it("keeps each demo document's full text consistent with its page text", () => {
     for (const document of demoDocuments) {
-      const pageText = document.pageTexts?.join(" ").replace(/\\s+/g, " ").trim();
-      const fullText = document.text.replace(/\\s+/g, " ").trim();
+      const pageText = document.pageTexts?.join(" ").replace(/\s+/g, " ").trim();
+      const fullText = document.text.replace(/\s+/g, " ").trim();
       expect(pageText).toBe(fullText);
     }
   });
