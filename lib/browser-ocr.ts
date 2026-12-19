@@ -92,7 +92,6 @@ export async function recognizeScannedPdfPages(
       onProgress?.({ page: pageNumber, completed: index + 1, total: requestedPages.length, phase: "complete" });
     }
 
-    await pdf.destroy();
     return results;
   } finally {
     await worker?.terminate();
