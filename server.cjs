@@ -7,6 +7,7 @@ const port = Number.parseInt(process.env.PORT || "3000", 10);
 const username = process.env.APP_ACCESS_USER || "";
 const password = process.env.APP_ACCESS_PASSWORD || "";
 const maxCredentialLength = 256;
+const publicAccess = process.env.PUBLIC_ACCESS === "true";
 const authFailures = new Map();
 const apiRequestWindows = new Map();
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -35,7 +36,7 @@ function authorized(request) {
 }
 
 async function main() {
-  if (!username || username.length > maxCredentialLength || password.length < 16 || password.length > maxCredentialLength) {
+  if (!publicAccess && (!username || username.length > maxCredentialLength || password.length < 16 || password.length > maxCredentialLength)) {
     throw new Error("Set APP_ACCESS_USER and a 16-256 character APP_ACCESS_PASSWORD before starting the production server.");
   }
 
@@ -60,12 +61,12 @@ async function main() {
       authFailures.delete(clientIp);
       failure = undefined;
     }
-    if (failure && failure.count >= MAX_AUTH_FAILURES) {
+    if (!publicAccess && failure && failure.count >= MAX_AUTH_FAILURES) {
       response.writeHead(429, { "Retry-After": String(Math.ceil((AUTH_WINDOW_MS - (now - failure.startedAt)) / 1000)), "Content-Type": "text/plain; charset=utf-8" });
       response.end("Too many failed authentication attempts. Try again later.");
       return;
     }
-    if (!authorized(request)) {
+    if (!publicAccess && !authorized(request)) {
       if (authFailures.size >= 1000 && !authFailures.has(clientIp)) {
         for (const [ip, entry] of authFailures) {
           if (now - entry.startedAt >= AUTH_WINDOW_MS) authFailures.delete(ip);

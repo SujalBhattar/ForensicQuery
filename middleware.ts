@@ -74,6 +74,8 @@ async function hasValidCredentials(request: NextRequest, expectedUser: string, e
  * controls. Production fails closed unless strong credentials are configured.
  */
 export async function middleware(request: NextRequest) {
+  if (process.env.PUBLIC_ACCESS === "true") return NextResponse.next();
+
   const username = process.env.APP_ACCESS_USER ?? "";
   const password = process.env.APP_ACCESS_PASSWORD ?? "";
   const configured = validConfiguration(username, password);
