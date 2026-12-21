@@ -8,6 +8,7 @@ const port = Number.parseInt(process.env.PORT || "3000", 10);
 const username = process.env.APP_ACCESS_USER || "";
 const password = process.env.APP_ACCESS_PASSWORD || "";
 const maxCredentialLength = 256;
+const publicAccess = process.env.PUBLIC_ACCESS === "true";
 const authFailures = createAuthFailureLimiter();
 const apiRequestWindows = {
   "/api/extract": createFixedWindowLimiter({ limit: 10, windowMs: API_WINDOW_MS }),
@@ -37,7 +38,7 @@ function authorized(request) {
 }
 
 async function main() {
-  if (!username || username.length > maxCredentialLength || password.length < 16 || password.length > maxCredentialLength) {
+  if (!publicAccess && (!username || username.length > maxCredentialLength || password.length < 16 || password.length > maxCredentialLength)) {
     throw new Error("Set APP_ACCESS_USER and a 16-256 character APP_ACCESS_PASSWORD before starting the production server.");
   }
 
@@ -70,7 +71,7 @@ async function main() {
     const clientIp = getClientIp(request, trustProxy, trustedProxyHops);
 
     const authState = authFailures.check(clientIp);
-    if (!authState.allowed) {
+    if (!publicAccess && !authState.allowed) {
       response.writeHead(429, {
         "Retry-After": String(authState.retryAfterSeconds),
         "Content-Type": "text/plain; charset=utf-8"
@@ -78,7 +79,7 @@ async function main() {
       response.end("Too many failed authentication attempts. Try again later.");
       return;
     }
-    if (!authorized(request)) {
+    if (!publicAccess && !authorized(request)) {
       authFailures.consume(clientIp);
       response.writeHead(401, { "WWW-Authenticate": 'Basic realm="ForensicQuery", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
       response.end("Authentication required.");
